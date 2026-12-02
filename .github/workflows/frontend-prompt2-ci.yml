@@ -2,22 +2,62 @@ name: Frontend Prompt 2 verification
 on:
   push:
     branches: [main]
-    paths: ["src/**","e2e/**","package.json","playwright.config.ts",".github/workflows/frontend-prompt2-ci.yml"]
+    paths: ["src/**","e2e/**","package.json","playwright.config.ts",".github/workflows/frontend-prompt2-ci.yml","backend/**"]
   pull_request:
-    paths: ["src/**","e2e/**","package.json","playwright.config.ts",".github/workflows/frontend-prompt2-ci.yml"]
+    paths: ["src/**","e2e/**","package.json","playwright.config.ts",".github/workflows/frontend-prompt2-ci.yml","backend/**"]
   workflow_dispatch:
 jobs:
   frontend:
     runs-on: ubuntu-latest
+    env:
+      VITE_API_BASE_URL: http://127.0.0.1:4000/api
+      DATABASE_URL: postgresql://stayflow:stayflow@localhost:5432/stayflow_test
+      NODE_ENV: test
+      PORT: "4000"
+      FRONTEND_ORIGIN: http://127.0.0.1:4173
+      JWT_ACCESS_SECRET: frontend-ci-access-secret-2026-not-production
+      JWT_REFRESH_SECRET: frontend-ci-refresh-secret-2026-not-production
+      SEED_DEMO: "true"
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: stayflow
+          POSTGRES_PASSWORD: stayflow
+          POSTGRES_DB: stayflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stayflow -d stayflow_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
-      - run: npm run typecheck
-      - run: npm run build
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+      - name: Frontend typecheck
+        run: npm run typecheck
+      - name: Frontend production build
+        run: npm run build
+      - name: Install backend dependencies and build API
+        working-directory: backend
+        run: npm install --no-audit --no-fund && npm run build
+      - name: Start persistent API for browser tests
+        working-directory: backend
+        run: |
+          npm start > /tmp/stayflow-api.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4000/health; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/stayflow-api.log
+          exit 1
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Guest and admin end-to-end workflows
+        run: npm run test:e2e
         env:
           CI: "true"
