@@ -36,4 +36,6 @@ describe("STAYFLOW Prompt 1 domain and end-to-end rules",()=>{
  it("calculates ADR and RevPAR from room revenue rather than cash receipts",async()=>{const b=await booking("room-13");await svc.changeStatus(b.id,"Confirmed","manager");const report=await svc.report("2027-04-10","2027-04-10");expect(report.roomRevenue).toBe(8500);expect(report.adr).toBe(8500);expect(report.revpar).toBe(213);expect(report.revenue).toBe(0)});
  it("validates multi-room group bookings and prevents overlap across all assigned rooms",async()=>{const group=await svc.createBooking({guestId:"guest-9",roomIds:["room-14","room-15"],groupId:"group-a",checkIn:"2027-04-10",checkOut:"2027-04-12",adults:4},"staff");expect(group.roomIds).toHaveLength(2);expect(group.groupId).toBe("group-a");await expect(svc.createBooking({guestId:"guest-10",roomId:"room-15",checkIn:"2027-04-11",checkOut:"2027-04-13"},"staff")).rejects.toThrow(/overlaps/)});
 
+ it("rejects duplicate promo codes instead of applying ambiguous records",async()=>{const input={code:"DUPLICATE",percent:5,validFrom:"2027-01-01",validTo:"2027-12-31",active:true};await svc.createResource("promos",input,"manager");await expect(svc.createResource("promos",input,"manager")).rejects.toThrow(/already exists/)});
+
 });
