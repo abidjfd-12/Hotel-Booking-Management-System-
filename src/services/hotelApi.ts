@@ -50,7 +50,7 @@ export const hotelApi = {
   updateRoom:(id:string,body:{number?:string;floor?:number;categoryId?:string;status?:ApiRoom['status'];capacity?:number;notes?:string})=>api<ApiRoom>(`/rooms/${idPath(id)}`,{method:'PATCH',body:JSON.stringify(body),retry:false}),
   createGuest:(body:{name:string;email:string;phone:string;cnic?:string;country?:string;vip?:boolean;notes?:string})=>api<ApiGuest>('/guests',{method:'POST',body:JSON.stringify(body),retry:false}),
   updateGuest:(id:string,body:{name?:string;email?:string;phone?:string;cnic?:string;country?:string;vip?:boolean;blacklisted?:boolean;notes?:string})=>api<ApiGuest>(`/guests/${idPath(id)}`,{method:'PATCH',body:JSON.stringify(body),retry:false}),
-  updateSettings:(body:{currency?:string;taxRate?:number;checkInTime?:string;checkOutTime?:string;cancellationHours?:number;cancellationPercent?:number;pendingTtlMinutes?:number;earlyCheckInFee?:number;lateCheckoutFee?:number})=>api<Record<string,unknown>>('/settings',{method:'PATCH',body:JSON.stringify(body),retry:false}),
+  updateSettings:(body:{hotelName?:string;currency?:string;taxRate?:number;checkInTime?:string;checkOutTime?:string;cancellationHours?:number;cancellationPercent?:number;cancellationPolicy?:string;minimumStayNights?:number;notificationsEnabled?:boolean;pendingTtlMinutes?:number;earlyCheckInFee?:number;lateCheckoutFee?:number})=>api<Record<string,unknown>>('/settings',{method:'PATCH',body:JSON.stringify(body),retry:false}),
   reportCsv:(from:string,to:string)=>apiBlob(`/reports/export.csv?${qs({from,to})}`),
 
 };
