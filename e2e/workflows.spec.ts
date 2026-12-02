@@ -1,0 +1,93 @@
+import { test, expect } from '@playwright/test';
+
+const apiBase = process.env.VITE_API_BASE_URL || 'http://127.0.0.1:4000/api';
+const adminCredentials = { email: 'admin@stayflow.test', password: 'ChangeMe123!' };
+
+test('guest books a room and receives an invoice after staff checkout', async ({ page, request }) => {
+  const email = `guest-${Date.now()}@example.test`;
+  await page.goto('/reserve/room-40?checkIn=2027-06-10&checkOut=2027-06-12&adults=2&children=0');
+
+  await expect(page.getByText('Your stay details')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Full name').fill('Playwright Guest');
+  await page.getByLabel('email', { exact: true }).fill(email);
+  await page.getByLabel('phone', { exact: true }).fill('+923001234567');
+  await page.getByLabel('Create password').fill('PlaywrightPass123!');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Payment at the hotel')).toBeVisible();
+
+  const bookingResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/guest/bookings') &&
+    response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: /confirm reservation/i }).click();
+  const bookingResponse = await bookingResponsePromise;
+  expect(bookingResponse.status()).toBe(201);
+  const booking = await bookingResponse.json();
+  await expect(page.getByText('Reservation confirmed')).toBeVisible();
+  await expect(page.getByText(booking.reference)).toBeVisible();
+
+  const guestSession = await page.evaluate(() => JSON.parse(sessionStorage.getItem('stayflow.tokens') || 'null'));
+  expect(guestSession?.accessToken).toBeTruthy();
+
+  const adminLogin = await request.post(`${apiBase}/auth/login`, { data: adminCredentials });
+  expect(adminLogin.ok()).toBeTruthy();
+  const adminToken = (await adminLogin.json()).accessToken;
+  const headers = { Authorization: `Bearer ${adminToken}` };
+  const confirm = await request.post(`${apiBase}/bookings/${booking.id}/confirm`, { headers });
+  expect(confirm.status()).toBe(200);
+  const payment = await request.post(`${apiBase}/bookings/${booking.id}/payments`, {
+    headers,
+    data: { amount: 1000, type: 'advance', method: 'cash' },
+  });
+  expect(payment.status()).toBe(201);
+  const checkIn = await request.post(`${apiBase}/bookings/${booking.id}/check-in`, { headers, data: {} });
+  expect(checkIn.status()).toBe(200);
+  const checkOut = await request.post(`${apiBase}/bookings/${booking.id}/check-out`, { headers, data: {} });
+  expect(checkOut.status()).toBe(200);
+  expect(checkOut.headers()['content-type']).toContain('application/json');
+
+  const invoice = await request.get(`${apiBase}/bookings/${booking.id}/invoice`, { headers });
+  expect(invoice.status()).toBe(200);
+  expect((await invoice.json()).bookingId).toBe(booking.id);
+  const guestInvoices = await request.get(`${apiBase}/guest/invoices`, {
+    headers: { Authorization: `Bearer ${guestSession.accessToken}` },
+  });
+  expect(guestInvoices.status()).toBe(200);
+  expect((await guestInvoices.json()).data.some((row: { bookingId: string }) => row.bookingId === booking.id)).toBe(true);
+});
+
+test('admin creates a real walk-in stay from the front desk screen', async ({ page, request }) => {
+  await page.goto('/admin/login');
+  await page.getByLabel('Email address').fill(adminCredentials.email);
+  await page.getByLabel('Password').fill(adminCredentials.password);
+  await page.getByRole('button', { name: /enter workspace/i }).click();
+  await expect(page).toHaveURL(/\\/admin$/);
+  await page.getByRole('link', { name: 'Front desk' }).click();
+  await expect(page.getByText('Check-in & check-out')).toBeVisible();
+  await page.getByRole('button', { name: /walk-in guest/i }).click();
+  await page.getByLabel('Guest').selectOption({ label: /Ayesha Khan/ });
+  await page.getByLabel('Room').selectOption({ label: /140/ });
+  await page.getByLabel('Check-in').fill('2027-07-01');
+  await page.getByLabel('Check-out').fill('2027-07-02');
+  await page.getByLabel('Adults').fill('1');
+  await page.getByLabel('Guest identity document checked and verified').check();
+
+  const walkInResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/check-in/walk-in') &&
+    response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: /create walk-in reservation & check in/i }).click();
+  const walkInResponse = await walkInResponsePromise;
+  expect(walkInResponse.status()).toBe(201);
+  const walkIn = await walkInResponse.json();
+  expect(walkIn.status).toBe('Checked-in');
+
+  const session = await page.evaluate(() => JSON.parse(sessionStorage.getItem('stayflow.tokens') || 'null'));
+  const headers = { Authorization: `Bearer ${session.accessToken}` };
+  const checkout = await request.post(`${apiBase}/bookings/${walkIn.id}/check-out`, { headers, data: {} });
+  expect(checkout.status()).toBe(200);
+  const invoice = await request.get(`${apiBase}/bookings/${walkIn.id}/invoice`, { headers });
+  expect(invoice.status()).toBe(200);
+  expect((await invoice.json()).bookingId).toBe(walkIn.id);
+});
