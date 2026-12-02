@@ -30,6 +30,11 @@ describe("HTTP API end-to-end hotel stay workflow",()=>{
   const deniedRoomWrite=await call("/api/rooms","POST",{number:"999",floor:9,categoryId:"cat-standard",capacity:2},guestToken);expect(deniedRoomWrite.status).toBe(403);
   const created=await call("/api/guest/bookings","POST",{guestId:"guest-1",roomId:"room-39",checkIn:"2027-06-20",checkOut:"2027-06-21",adults:2},guestToken);expect(created.status).toBe(201);expect(created.data.guestId).toBe(profile.data.id);
   const ownBookings=await call("/api/guest/bookings","GET",undefined,guestToken);expect(ownBookings.status).toBe(200);expect(ownBookings.data.data).toHaveLength(1);expect(ownBookings.data.data[0].guestId).toBe(profile.data.id);
+  const modified=await call("/api/guest/bookings/"+created.data.id,"PATCH",{checkIn:"2027-06-21",checkOut:"2027-06-22"},guestToken);expect(modified.status).toBe(200);expect(modified.data.checkIn).toBe("2027-06-21");
+  const otherSignup=await call("/api/auth/signup","POST",{name:"Other Guest",email:"other-guest@example.test",password:"StrongPass123!",phone:"+923006666666"},"");expect(otherSignup.status).toBe(201);
+  const foreignUpdate=await call("/api/guest/bookings/"+created.data.id,"PATCH",{checkIn:"2027-06-22"},otherSignup.data.accessToken);expect(foreignUpdate.status).toBe(403);
+  const foreignCancel=await call("/api/guest/bookings/"+created.data.id+"/cancel","POST",{reason:"Not my booking"},otherSignup.data.accessToken);expect(foreignCancel.status).toBe(403);
+  const cancelled=await call("/api/guest/bookings/"+created.data.id+"/cancel","POST",{reason:"Change of travel plans"},guestToken);expect(cancelled.status).toBe(200);expect(cancelled.data.status).toBe("Cancelled");
   const staffBookings=await call("/api/bookings","GET",undefined,guestToken);expect(staffBookings.status).toBe(403);
   const logout=await call("/api/auth/logout","POST",undefined,guestToken);expect(logout.status).toBe(204);const afterLogout=await call("/api/guest/profile","GET",undefined,guestToken);expect(afterLogout.status).toBe(401);const refreshAfterLogout=await call("/api/auth/refresh","POST",{refreshToken:signup.data.refreshToken},"");expect(refreshAfterLogout.status).toBe(401);
  });
