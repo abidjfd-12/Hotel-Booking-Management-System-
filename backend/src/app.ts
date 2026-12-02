@@ -43,5 +43,5 @@ export const openapi={openapi:"3.0.3",info:{title:"STAYFLOW Hotel Management API
 "/invoices":{get:{summary:"List invoice snapshots"}},
 "/notifications":{get:{summary:"List notification queue"},post:{summary:"Queue notification"}},
 "/audit-logs":{get:{summary:"Search audit trail"}}
-};
+}};
 app.get("/health",(_req,res)=>res.json({status:"ok",service:"stayflow-backend"}));app.use("/api/docs",swaggerUi.serve,swaggerUi.setup(openapi));app.use("/api",apiRoutes(hotelService));app.use(errorHandler);
