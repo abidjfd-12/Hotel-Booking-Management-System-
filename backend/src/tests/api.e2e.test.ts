@@ -2,7 +2,7 @@ import {afterAll,beforeAll,describe,it,expect} from "vitest";
 import type {AddressInfo} from "node:net";
 import {once} from "node:events";
 import type {Server} from "node:http";
-import {app} from "../app.js";
+import {app,openapi} from "../app.js";
 
 describe("HTTP API end-to-end hotel stay workflow",()=>{
  let server:Server;let base:string;let token="";
@@ -20,7 +20,7 @@ describe("HTTP API end-to-end hotel stay workflow",()=>{
   const checkout=await call("/api/bookings/"+bookingId+"/check-out","POST",{});expect(checkout.status).toBe(200);expect(checkout.data.bookingId).toBe(bookingId);expect(checkout.data.balance).toBe(checkout.data.total-1000);
   const invoice=await call("/api/bookings/"+bookingId+"/invoice");expect(invoice.status).toBe(200);expect(invoice.data.id).toBe(checkout.data.id);
   const cleaning=await call("/api/rooms/room-40/housekeeping","PATCH",{status:"Ready"});expect(cleaning.status).toBe(200);expect(cleaning.data.status).toBe("Ready");
-  const rooms=await call("/api/rooms?limit=100");expect(rooms.status).toBe(200);expect(rooms.data.data.find((x:any)=>x.id==="room-40").status).toBe("Ready");
+  const rooms=await call("/api/rooms?limit=100");expect(rooms.status).toBe(200);expect(rooms.data.data.find((x:any)=>x.id==="room-40").status).toBe("Ready");const csv=await call("/api/reports/export.csv?from=2027-06-10&to=2027-06-10");expect(csv.status).toBe(200);expect(csv.headers.get("content-type")).toContain("text/csv");const spec=openapi as any;expect(spec.paths["/auth/login"].post.responses["200"]).toBeDefined();expect(spec.paths["/bookings/{id}/check-in"].post["x-required-roles"]).toContain("Receptionist");
  });
  it("restricts staff resources and scopes guest self-service to the authenticated profile",async()=>{
   const signup=await call("/api/auth/signup","POST",{name:"API Guest",email:"api-guest@example.test",password:"StrongPass123!",phone:"+923007777777"},"");expect(signup.status).toBe(201);const guestToken=signup.data.accessToken;const refreshAsAccess=await call("/api/guest/profile","GET",undefined,signup.data.refreshToken);expect(refreshAsAccess.status).toBe(401);
