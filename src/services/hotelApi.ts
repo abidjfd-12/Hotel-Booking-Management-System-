@@ -12,6 +12,7 @@ export interface ApiBooking {
 export interface ApiRoom { id:string; number:string; floor:number; categoryId:string; status:'Ready'|'Occupied'|'Cleaning'|'Maintenance'|'Blocked'; capacity:number; notes?:string }
 export interface ApiCategory { id:string; name:string; description:string; baseRate:number; capacity:number; amenities:string[] }
 export interface ApiGuest { id:string; name:string; email:string; phone:string; country?:string; vip:boolean; blacklisted:boolean; notes?:string; documents:string[]; createdAt:string }
+export interface ApiPricingRule {id:string;categoryId:string;kind:'weekend'|'seasonal'|'extra-person'|'extra-bed';amount:number;startDate?:string;endDate?:string;dayOfWeek?:number;active:boolean}
 export interface ApiRoomBlock { id:string; roomId:string; startDate:string; endDate:string; reason:string; createdAt:string; createdBy:string }
 export interface ApiPayment { id:string; bookingId:string; amount:number; type:string; method:'cash'|'card'|'bank'|'jazzcash'|'easypaisa'; status:string; reference:string; createdAt:string }
 
@@ -56,6 +57,17 @@ export const hotelApi = {
   updateGuest:(id:string,body:{name?:string;email?:string;phone?:string;cnic?:string;country?:string;vip?:boolean;blacklisted?:boolean;notes?:string})=>api<ApiGuest>(`/guests/${idPath(id)}`,{method:'PATCH',body:JSON.stringify(body),retry:false}),
   updateSettings:(body:{hotelName?:string;currency?:string;taxRate?:number;checkInTime?:string;checkOutTime?:string;cancellationHours?:number;cancellationPercent?:number;cancellationPolicy?:string;minimumStayNights?:number;notificationsEnabled?:boolean;pendingTtlMinutes?:number;earlyCheckInFee?:number;lateCheckoutFee?:number})=>api<Record<string,unknown>>('/settings',{method:'PATCH',body:JSON.stringify(body),retry:false}),
   reportCsv:(from:string,to:string)=>apiBlob(`/reports/export.csv?${qs({from,to})}`),
+
+  createCategory:(body:{name:string;description:string;baseRate:number;capacity:number;amenities:string[]})=>api<ApiCategory>('/room-categories',{method:'POST',body:JSON.stringify(body),retry:false}),
+  updateCategory:(id:string,body:Partial<Pick<ApiCategory,'name'|'description'|'baseRate'|'capacity'|'amenities'>>)=>api<ApiCategory>(`/room-categories/${idPath(id)}`,{method:'PATCH',body:JSON.stringify(body),retry:false}),
+  deleteCategory:(id:string)=>api<void>(`/room-categories/${idPath(id)}`,{method:'DELETE',retry:false}),
+  pricingRules:(signal?:AbortSignal)=>api<Page<ApiPricingRule>>('/pricing-rules',{signal}),
+  createPricingRule:(body:{categoryId:string;kind:ApiPricingRule['kind'];amount:number;startDate?:string;endDate?:string;dayOfWeek?:number;active?:boolean})=>api<ApiPricingRule>('/pricing-rules',{method:'POST',body:JSON.stringify(body),retry:false}),
+  updatePricingRule:(id:string,body:Partial<Omit<ApiPricingRule,'id'|'categoryId'>>)=>api<ApiPricingRule>(`/pricing-rules/${idPath(id)}`,{method:'PATCH',body:JSON.stringify(body),retry:false}),
+  deletePricingRule:(id:string)=>api<void>(`/pricing-rules/${idPath(id)}`,{method:'DELETE',retry:false}),
+  refundBooking:(id:string,body:{amount:number;method:ApiPayment['method']})=>api<{payment:ApiPayment;balance:number;paid:number}>(`/bookings/${idPath(id)}/refunds`,{method:'POST',body:JSON.stringify(body),retry:false}),
+  invoice:(id:string,signal?:AbortSignal)=>api<Record<string,unknown>>(`/bookings/${idPath(id)}/invoice`,{signal}),
+  addGuestDocument:(id:string,document:string)=>api<ApiGuest>(`/guests/${idPath(id)}/documents`,{method:'POST',body:JSON.stringify({document}),retry:false}),
 
 };
 export const bookingStatus=(s:ApiBookingStatus)=>({'Pending':'pending','Confirmed':'confirmed','Checked-in':'checked_in','Checked-out':'checked_out','Cancelled':'cancelled','No-show':'no_show'} as const)[s];
