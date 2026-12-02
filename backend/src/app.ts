@@ -23,6 +23,8 @@ export const openapi={openapi:"3.0.3",info:{title:"STAYFLOW Hotel Management API
 "/notifications/{id}":{patch:{summary:"Mark queued notification sent or failed"}},
 
 "/room-categories":{get:{summary:"List categories"},post:{summary:"Create category"}},
+"/amenities":{get:{summary:"List room amenities"},post:{summary:"Create amenity"}},
+"/amenities/{id}":{patch:{summary:"Update amenity"},delete:{summary:"Delete amenity"}},
 "/room-categories/{id}":{patch:{summary:"Update category"},delete:{summary:"Delete category"}},
 "/rooms":{get:{summary:"List rooms"},post:{summary:"Create room"}},
 "/rooms/{id}":{patch:{summary:"Update room"},delete:{summary:"Delete room"}},
