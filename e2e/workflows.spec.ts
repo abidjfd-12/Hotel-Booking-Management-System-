@@ -25,7 +25,7 @@ test('guest books a room and receives an invoice after staff checkout', async ({
   expect(bookingResponse.status()).toBe(201);
   const booking = await bookingResponse.json();
   await expect(page.getByText('Reservation request received')).toBeVisible();
-  await expect(page.getByText(booking.reference)).toBeVisible();
+  await expect(page.getByText(booking.reference, { exact: true })).toBeVisible();
 
   const guestSession = await page.evaluate(() => JSON.parse(sessionStorage.getItem('stayflow.tokens') || 'null'));
   expect(guestSession?.accessToken).toBeTruthy();
@@ -67,9 +67,9 @@ test('admin creates a real walk-in stay from the front desk screen', async ({ pa
   await expect(page.getByText('Check-in & check-out')).toBeVisible();
   await page.getByRole('button', { name: /walk-in guest/i }).click();
   await expect(page.getByLabel('Guest').locator('option[value="guest-1"]')).toBeAttached();
-  await page.getByLabel('Guest').selectOption('guest-1');
+  await page.locator('select').filter({ has: page.locator('option[value="guest-1"]') }).selectOption('guest-1');
   await expect(page.getByLabel('Room').locator('option[value="room-38"]')).toBeAttached();
-  await page.getByLabel('Room').selectOption('room-38');
+  await page.locator('select').filter({ has: page.locator('option[value="room-38"]') }).selectOption('room-38');
   await page.getByLabel('Check-in').fill('2027-07-01');
   await page.getByLabel('Check-out').fill('2027-07-02');
   await page.getByLabel('Adults').fill('1');
@@ -148,8 +148,8 @@ test('operations canvas moves a confirmed reservation by drag and drop', async (
   await page.getByLabel('Password').fill(adminCredentials.password);
   await page.getByRole('button', { name: /enter workspace/i }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  const sourceRoom = page.getByRole('button', { name: /135/ });
-  const targetRoom = page.getByRole('button', { name: /136/ });
+  const sourceRoom = page.getByText('135', { exact: true }).locator('xpath=ancestor::button[1]');
+  const targetRoom = page.getByText('136', { exact: true }).locator('xpath=ancestor::button[1]');
   await expect(sourceRoom).toBeVisible();
   await expect(targetRoom).toBeVisible();
   const moveResponsePromise = page.waitForResponse((response) =>
