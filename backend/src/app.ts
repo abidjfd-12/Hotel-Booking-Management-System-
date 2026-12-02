@@ -26,7 +26,7 @@ export const openapi={openapi:"3.0.3",info:{title:"STAYFLOW Hotel Management API
 "/amenities":{get:{summary:"List room amenities"},post:{summary:"Create amenity"}},
 "/amenities/{id}":{patch:{summary:"Update amenity"},delete:{summary:"Delete amenity"}},
 "/room-categories/{id}":{patch:{summary:"Update category"},delete:{summary:"Delete category"}},
-"/rooms":{get:{summary:"List rooms"},post:{summary:"Create room"}},
+"/rooms":{get:{summary:"List rooms"},post:{summary:"Create room"}},"/room-blocks":{get:{summary:"List room date blocks"},post:{summary:"Block a room for a date range"}},"/room-blocks/{id}":{delete:{summary:"Remove a room date block"}},
 "/rooms/{id}":{patch:{summary:"Update room"},delete:{summary:"Delete room"}},
 "/rooms/{id}/housekeeping":{patch:{summary:"Update housekeeping status"}},
 "/pricing-rules":{get:{summary:"List pricing rules"},post:{summary:"Create pricing rule"}},
