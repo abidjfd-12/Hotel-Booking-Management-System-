@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/
 import { hotelApi, type ApiBooking, type ApiBookingStatus, type Page } from './hotelApi';
 
 export const hotelKeys = {
-  categories:['hotel','categories'] as const, roomBlocks:['hotel','roomBlocks'] as const, rooms:['hotel','rooms'] as const,
+  categories:['hotel','categories'] as const, roomBlocks:['hotel','roomBlocks'] as const, pricingRules:['hotel','pricingRules'] as const, rooms:['hotel','rooms'] as const,
   bookings:['hotel','bookings'] as const, guests:['hotel','guests'] as const,
   payments:['hotel','payments'] as const, dashboard:['hotel','dashboard'] as const,
   settings:['hotel','settings'] as const, notifications:['hotel','notifications'] as const,
@@ -56,6 +56,17 @@ export function useHousekeepingMutation(){const qc=useQueryClient();return useMu
 export function useGuestCreateBookingMutation(){const qc=useQueryClient();return useMutation({mutationFn:hotelApi.guestCreateBooking,onSuccess:()=>Promise.all([qc.invalidateQueries({queryKey:hotelKeys.guestBookings}),qc.invalidateQueries({queryKey:hotelKeys.guestInvoices})])});}
 export function useGuestUpdateBookingMutation(){const qc=useQueryClient();return useMutation({mutationFn:({id,body}:{id:string;body:{checkIn?:string;checkOut?:string;adults?:number;children?:number}})=>hotelApi.guestUpdateBooking(id,body),onSuccess:()=>qc.invalidateQueries({queryKey:hotelKeys.guestBookings})});}
 
+
+export const usePricingRulesQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.pricingRules,queryFn:({signal})=>hotelApi.pricingRules(signal),enabled});
+export function useCreateCategoryMutation(){const qc=useQueryClient();return useMutation({mutationFn:hotelApi.createCategory,onSuccess:()=>Promise.all([qc.invalidateQueries({queryKey:hotelKeys.categories}),qc.invalidateQueries({queryKey:hotelKeys.rooms})])});}
+export function useUpdateCategoryMutation(){const qc=useQueryClient();return useMutation({mutationFn:({id,body}:{id:string;body:Parameters<typeof hotelApi.updateCategory>[1]})=>hotelApi.updateCategory(id,body),onSuccess:()=>Promise.all([qc.invalidateQueries({queryKey:hotelKeys.categories}),qc.invalidateQueries({queryKey:hotelKeys.rooms})])});}
+export function useDeleteCategoryMutation(){const qc=useQueryClient();return useMutation({mutationFn:hotelApi.deleteCategory,onSuccess:()=>Promise.all([qc.invalidateQueries({queryKey:hotelKeys.categories}),qc.invalidateQueries({queryKey:hotelKeys.rooms})])});}
+export function useCreatePricingRuleMutation(){const qc=useQueryClient();return useMutation({mutationFn:hotelApi.createPricingRule,onSuccess:()=>qc.invalidateQueries({queryKey:hotelKeys.pricingRules})});}
+export function useUpdatePricingRuleMutation(){const qc=useQueryClient();return useMutation({mutationFn:({id,body}:{id:string;body:Parameters<typeof hotelApi.updatePricingRule>[1]})=>hotelApi.updatePricingRule(id,body),onSuccess:()=>qc.invalidateQueries({queryKey:hotelKeys.pricingRules})});}
+export function useDeletePricingRuleMutation(){const qc=useQueryClient();return useMutation({mutationFn:hotelApi.deletePricingRule,onSuccess:()=>qc.invalidateQueries({queryKey:hotelKeys.pricingRules})});}
+export function useRefundBookingMutation(){const qc=useQueryClient();return useMutation({mutationFn:({id,amount,method}:{id:string;amount:number;method:'cash'|'card'|'bank'|'jazzcash'|'easypaisa'})=>hotelApi.refundBooking(id,{amount,method}),onSuccess:()=>invalidateHotel(qc)});}
+export const useInvoiceQuery=(id:string,enabled=true)=>useQuery({queryKey:['hotel','invoice',id],queryFn:({signal})=>hotelApi.invoice(id,signal),enabled});
+export function useAddGuestDocumentMutation(){const qc=useQueryClient();return useMutation({mutationFn:({id,document}:{id:string;document:string})=>hotelApi.addGuestDocument(id,document),onSuccess:()=>qc.invalidateQueries({queryKey:hotelKeys.guests})});}
 export const useReportQuery=(from:string,to:string,enabled=true)=>useQuery({queryKey:['hotel','report',from,to],queryFn:({signal})=>hotelApi.report(from,to,signal),enabled});
 export function useCreateRoomMutation(){const qc=useQueryClient();return useMutation({mutationFn:hotelApi.createRoom,onSuccess:()=>Promise.all([qc.invalidateQueries({queryKey:hotelKeys.rooms}),qc.invalidateQueries({queryKey:hotelKeys.dashboard})])});}
 export function useUpdateRoomMutation(){const qc=useQueryClient();return useMutation({mutationFn:({id,body}:{id:string;body:Parameters<typeof hotelApi.updateRoom>[1]})=>hotelApi.updateRoom(id,body),onSuccess:()=>Promise.all([qc.invalidateQueries({queryKey:hotelKeys.rooms}),qc.invalidateQueries({queryKey:hotelKeys.dashboard})])});}
