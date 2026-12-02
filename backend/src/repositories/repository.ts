@@ -1,0 +1,3 @@
+import type { DatabaseState } from "../types.js";
+export interface Repository<T extends {id:string}> { all():Promise<T[]>; get(id:string):Promise<T|undefined>; insert(value:T):Promise<T>; update(id:string, patch:Partial<T>):Promise<T|undefined>; remove(id:string):Promise<boolean> }
+export interface HotelRepository { readState():Promise<DatabaseState>; writeState(next:DatabaseState):Promise<void>; transaction<T>(work:(state:DatabaseState)=>T|Promise<T>):Promise<T> }
