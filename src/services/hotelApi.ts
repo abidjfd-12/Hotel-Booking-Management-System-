@@ -1,4 +1,4 @@
-import { api } from './apiClient';
+import { api, apiBlob } from './apiClient';
 
 export interface Page<T> { data: T[]; pagination?: { page: number; limit: number; total: number; pages: number } }
 export type ApiBookingStatus = 'Pending' | 'Confirmed' | 'Checked-in' | 'Checked-out' | 'Cancelled' | 'No-show';
@@ -45,5 +45,12 @@ export const hotelApi = {
   guestUpdateBooking:(id:string,body:{checkIn?:string;checkOut?:string;adults?:number;children?:number})=>api<ApiBooking>(`/guest/bookings/${idPath(id)}`,{method:'PATCH',body:JSON.stringify(body),retry:false}),
   guestCancelBooking:(id:string,reason:string)=>api<ApiBooking>(`/guest/bookings/${idPath(id)}/cancel`,{method:'POST',body:JSON.stringify({reason}),retry:false}),
   guestInvoices:(signal?:AbortSignal)=>api<{data:Record<string,unknown>[]}>('/guest/invoices',{signal}),
+  createRoom:(body:{number:string;floor:number;categoryId:string;status?:ApiRoom['status'];capacity:number;notes?:string})=>api<ApiRoom>('/rooms',{method:'POST',body:JSON.stringify(body),retry:false}),
+  updateRoom:(id:string,body:{number?:string;floor?:number;categoryId?:string;status?:ApiRoom['status'];capacity?:number;notes?:string})=>api<ApiRoom>(`/rooms/${idPath(id)}`,{method:'PATCH',body:JSON.stringify(body),retry:false}),
+  createGuest:(body:{name:string;email:string;phone:string;cnic?:string;country?:string;vip?:boolean;notes?:string})=>api<ApiGuest>('/guests',{method:'POST',body:JSON.stringify(body),retry:false}),
+  updateGuest:(id:string,body:{name?:string;email?:string;phone?:string;cnic?:string;country?:string;vip?:boolean;blacklisted?:boolean;notes?:string})=>api<ApiGuest>(`/guests/${idPath(id)}`,{method:'PATCH',body:JSON.stringify(body),retry:false}),
+  updateSettings:(body:{currency?:string;taxRate?:number;checkInTime?:string;checkOutTime?:string;cancellationHours?:number;cancellationPercent?:number;pendingTtlMinutes?:number;earlyCheckInFee?:number;lateCheckoutFee?:number})=>api<Record<string,unknown>>('/settings',{method:'PATCH',body:JSON.stringify(body),retry:false}),
+  reportCsv:(from:string,to:string)=>apiBlob(`/reports/export.csv?${qs({from,to})}`),
+
 };
 export const bookingStatus=(s:ApiBookingStatus)=>({'Pending':'pending','Confirmed':'confirmed','Checked-in':'checked_in','Checked-out':'checked_out','Cancelled':'cancelled','No-show':'no_show'} as const)[s];
