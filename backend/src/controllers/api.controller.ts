@@ -1,11 +1,11 @@
-import type {Request,Response} from "express";import {z} from "zod";import {HotelService} from "../services/hotel.service.js";import {badRequest,notFound,AppError} from "../utils/errors.js";
+import type {Request,Response} from "express";import {z} from "zod";import {HotelService} from "../services/hotel.service.js";import {badRequest,notFound,AppError} from "../utils/errors.js";import {revokeAccessToken} from "../middleware/auth.js";
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v,"Invalid calendar date");const money=z.number().positive();
 export class ApiController{
  constructor(private svc:HotelService){}
  auth=async(req:Request,res:Response)=>res.json(await this.svc.login(z.object({email:z.string().email(),password:z.string().min(8)}).parse(req.body).email,req.body.password));
  signup=async(req:Request,res:Response)=>res.status(201).json(await this.svc.signup(z.object({name:z.string().min(2),email:z.string().email(),password:z.string().min(8),phone:z.string().min(7),cnic:z.string().optional()}).parse(req.body)));
  refresh=async(req:Request,res:Response)=>res.json(await this.svc.refresh(z.object({refreshToken:z.string()}).parse(req.body).refreshToken));
- logout=async(req:Request,res:Response)=>{await this.svc.logout(req.user!.id);res.status(204).end()};
+ logout=async(req:Request,res:Response)=>{await this.svc.logout(req.user!.id);const bearer=req.headers.authorization;if(bearer?.startsWith("Bearer "))revokeAccessToken(bearer.slice(7));res.status(204).end()};
  list=(resource:any)=>(req:Request,res:Response)=>this.svc.list(resource,req.query).then(data=>res.json(data));
  createGuest=async(req:Request,res:Response)=>res.status(201).json(await this.svc.createGuest(z.object({name:z.string().min(2),email:z.string().email(),phone:z.string().min(7),cnic:z.string().optional(),country:z.string().optional(),vip:z.boolean().optional(),blacklisted:z.boolean().optional(),notes:z.string().optional(),documents:z.array(z.string()).optional()}).parse(req.body),req.user!.id));
  availability=async(req:Request,res:Response)=>{const q=z.object({checkIn:date,checkOut:date,guests:z.coerce.number().int().positive().default(1),categoryId:z.string().optional()}).parse(req.query);res.json({data:await this.svc.availability(q.checkIn,q.checkOut,q.guests,q.categoryId)})};
