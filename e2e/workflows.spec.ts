@@ -93,3 +93,38 @@ test('admin creates a real walk-in stay from the front desk screen', async ({ pa
   expect(invoice.status()).toBe(200);
   expect((await invoice.json()).bookingId).toBe(walkIn.id);
 });
+
+test('guest can modify and cancel only their own reservation from My Stays', async ({ page, request }) => {
+  const email = `manage-${Date.now()}@example.test`;
+  const signup = await request.post(`${apiBase}/auth/signup`, {
+    data: { name: 'Manage Guest', email, password: 'ManageGuestPass123!', phone: '+923009876543' },
+  });
+  expect(signup.status()).toBe(201);
+  const session = await signup.json();
+  const created = await request.post(`${apiBase}/guest/bookings`, {
+    headers: { Authorization: `Bearer ${session.accessToken}` },
+    data: { roomId: 'room-40', checkIn: '2027-08-01', checkOut: '2027-08-03', adults: 2, children: 0 },
+  });
+  expect(created.status()).toBe(201);
+
+  await page.addInitScript(({ tokens, user }) => {
+    sessionStorage.setItem('stayflow.tokens', JSON.stringify(tokens));
+    sessionStorage.setItem('stayflow.user', JSON.stringify(user));
+  }, {
+    tokens: { accessToken: session.accessToken, refreshToken: session.refreshToken },
+    user: session.user,
+  });
+  await page.goto('/guest/stays');
+  await expect(page.getByText('Your stays.')).toBeVisible();
+  await page.getByRole('button', { name: 'Manage stay' }).click();
+  const dateInputs = page.locator('input[type="date"]');
+  await dateInputs.nth(0).fill('2027-08-02');
+  await dateInputs.nth(1).fill('2027-08-04');
+  await page.getByRole('button', { name: 'Save date changes' }).click();
+  await expect(page.getByText('2027-08-02 → 2027-08-04')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Manage stay' }).click();
+  await page.getByLabel('Cancellation reason').fill('Travel plans changed');
+  await page.getByRole('button', { name: 'Cancel reservation' }).click();
+  await expect(page.getByText('cancelled', { exact: false })).toBeVisible();
+});
