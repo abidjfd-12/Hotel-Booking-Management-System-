@@ -23,8 +23,8 @@ export function AdminDataBridge(){
   if(categories.data?.data){const existing=useHotelStore.getState().roomCategories;useHotelStore.setState({roomCategories:categories.data.data.map(c=>({...c,image:existing.find(x=>x.id===c.id)?.image||''}))});}
  },[categories.data]);
  useEffect(()=>{
-  if(rooms.data?.data){const cats=useHotelStore.getState().roomCategories;useHotelStore.setState({rooms:rooms.data.data.map(r=>({id:r.id,number:r.number,floor:r.floor,categoryId:r.categoryId,status:roomStatus(r.status),rate:cats.find(c=>c.id===r.categoryId)?.baseRate||0,capacity:r.capacity,notes:r.notes}))});}
- },[rooms.data,categories.data]);
+  if(rooms.data?.data){const cats=useHotelStore.getState().roomCategories,active=bookings.data?.data||[];useHotelStore.setState({rooms:rooms.data.data.map(r=>{const assigned=active.filter(b=>b.roomIds?.includes(r.id)&&['Pending','Confirmed','Checked-in'].includes(b.status));const derivedStatus=r.status==='Ready'?(assigned.some(b=>b.status==='Checked-in')?'Occupied':assigned.length?'Reserved':'Available'):roomStatus(r.status);return{id:r.id,number:r.number,floor:r.floor,categoryId:r.categoryId,status:derivedStatus.toLowerCase() as 'available'|'occupied'|'reserved'|'cleaning'|'maintenance',rate:cats.find(c=>c.id===r.categoryId)?.baseRate||0,capacity:r.capacity,notes:r.notes};})});}
+ },[rooms.data,categories.data,bookings.data]);
  useEffect(()=>{if(roomBlocks.data?.data)useHotelStore.setState({roomBlocks:roomBlocks.data.data.map(b=>({id:b.id,roomId:b.roomId,startDate:b.startDate,endDate:b.endDate,reason:b.reason}))});},[roomBlocks.data]);
  useEffect(()=>{if(bookings.data?.data)useHotelStore.setState({bookings:bookings.data.data.map(mapBooking)});},[bookings.data]);
  useEffect(()=>{if(guests.data?.data){const existing=useHotelStore.getState().guestProfiles;useHotelStore.setState({guestProfiles:guests.data.data.map(g=>({...g,country:g.country||'',avatar:existing.find(x=>x.id===g.id)?.avatar||'https://ui-avatars.com/api/?name='+encodeURIComponent(g.name)}))});}},[guests.data]);
