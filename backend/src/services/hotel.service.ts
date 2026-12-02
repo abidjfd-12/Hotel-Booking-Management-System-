@@ -33,6 +33,10 @@ export class HotelService{
  async deleteResource(resource:"categories"|"rooms"|"services"|"promos"|"pricingRules",resourceId:string,actor:string){return this.repo.transaction(s=>{const rows=s[resource] as any[],index=rows.findIndex(x=>x.id===resourceId);if(index<0)throw notFound("Resource not found");if(resource==="rooms"&&s.bookings.some(b=>b.roomIds.includes(resourceId)&&["Pending","Confirmed","Checked-in"].includes(b.status)))throw conflict("Room has active bookings");rows.splice(index,1);this.audit(s,actor,resource+".deleted",resource,resourceId);return true})}
  async updateGuest(guestId:string,patch:any,actor:string){return this.repo.transaction(s=>{const g=s.guests.find(x=>x.id===guestId);if(!g)throw notFound("Guest not found");if((patch.phone&&s.guests.some(x=>x.id!==guestId&&x.phone===patch.phone))||(patch.cnic&&s.guests.some(x=>x.id!==guestId&&x.cnic===patch.cnic)))throw conflict("Duplicate phone or CNIC");Object.assign(g,patch,{id:g.id});this.audit(s,actor,"guest.updated","guest",g.id,patch);return g})}
  async bookingHistory(bookingId:string){const s=await this.repo.readState(),b=s.bookings.find(x=>x.id===bookingId);if(!b)throw notFound("Booking not found");return b.history}
+ async auditLogs(filters:any={}){const s=await this.repo.readState();let rows=s.audit;if(filters.entity)rows=rows.filter(x=>x.entity===filters.entity);if(filters.action)rows=rows.filter(x=>x.action===filters.action);return rows.slice(-Math.min(500,Math.max(1,Number(filters.limit)||100))).reverse()}
+ async notifications(){return (await this.repo.readState()).notifications}
+ async createNotification(input:any,actor:string){return this.repo.transaction(s=>{const n={id:id(),recipient:input.recipient,channel:input.channel,subject:input.subject,message:input.message,status:"queued" as const,createdAt:now()};s.notifications.push(n);this.audit(s,actor,"notification.queued","notification",n.id);return n})}
+ async listInvoices(){return (await this.repo.readState()).invoices}
  async rawState(){return this.repo.readState()}
 }
 function requireAppError(){return class extends Error{status=401;code="UNAUTHORIZED";constructor(m:string){super(m)}}}
