@@ -70,7 +70,7 @@ Module middleware is applied after authentication. Role checks on guest self-ser
 - **Errors:** 400 invalid dates or range greater than 32 days.
 
 ### GET /room-categories
-- **Auth / role:** Bearer; Super Admin, Manager, Receptionist (`rooms:read`).
+- **Auth / role:** Public; returns the non-sensitive room catalogue used by guest discovery.
 - **Query:** `search?: string`, `page?: integer`, `limit?: integer (1–100)`.
 - **200 response:** paginated `RoomCategory[]`; category includes `id,name,description,baseRate,capacity,amenities:string[]`.
 
