@@ -17,6 +17,8 @@ export function AdminDataBridge(){
  const payments=usePaymentsQuery({limit:100},!!admin&&['Super Admin','Manager','Accountant'].includes(admin.role));
  const roomBlocks=useRoomBlocksQuery(canOperate);
  const settings=useSettingsQuery(!!admin&&['Super Admin','Manager'].includes(admin.role));
+ useEffect(()=>{if(admin)useHotelStore.setState({rooms:[],roomCategories:[],bookings:[],guestProfiles:[],payments:[],roomBlocks:[]});},[admin?.role]);
+
  useEffect(()=>{
   if(categories.data?.data){const existing=useHotelStore.getState().roomCategories;useHotelStore.setState({roomCategories:categories.data.data.map(c=>({...c,image:existing.find(x=>x.id===c.id)?.image||''}))});}
  },[categories.data]);
@@ -28,5 +30,6 @@ export function AdminDataBridge(){
  useEffect(()=>{if(guests.data?.data){const existing=useHotelStore.getState().guestProfiles;useHotelStore.setState({guestProfiles:guests.data.data.map(g=>({...g,country:g.country||'',avatar:existing.find(x=>x.id===g.id)?.avatar||'https://ui-avatars.com/api/?name='+encodeURIComponent(g.name)}))});}},[guests.data]);
  useEffect(()=>{if(payments.data?.data)useHotelStore.setState({payments:payments.data.data.map(p=>({id:p.id,bookingId:p.bookingId,amount:p.amount,method:paymentMethod(p.method),status:p.status==='refunded'?'refunded':p.status==='pending'?'partial':'paid',date:p.createdAt.slice(0,10),reference:p.reference}))});},[payments.data]);
  useEffect(()=>{if(settings.data){const s=settings.data as {hotelName?:string;taxRate?:number;checkInTime?:string;checkOutTime?:string;cancellationPolicy?:string;notificationsEnabled?:boolean;minimumStayNights?:number};useHotelStore.setState(state=>({hotelSettings:{...state.hotelSettings,hotelName:s.hotelName||state.hotelSettings.hotelName,taxRate:typeof s.taxRate==='number'?s.taxRate*100:state.hotelSettings.taxRate,checkInTime:s.checkInTime||state.hotelSettings.checkInTime,checkOutTime:s.checkOutTime||state.hotelSettings.checkOutTime,cancellationPolicy:s.cancellationPolicy||state.hotelSettings.cancellationPolicy,notificationsEnabled:s.notificationsEnabled??state.hotelSettings.notificationsEnabled},minimumStayNights:s.minimumStayNights??state.minimumStayNights}));}},[settings.data]);
- return null;
+ const failures=[categories,rooms,bookings,guests,payments,roomBlocks,settings].filter(q=>q.isError);
+ return failures.length ? <div role="alert" className="mx-5 mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">Live hotel data could not be loaded from the backend. Some records may be unavailable. Refresh after checking the API connection.</div> : null;
 }
