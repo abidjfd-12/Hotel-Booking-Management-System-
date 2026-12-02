@@ -3,7 +3,7 @@ import {seedState} from "./seed-data.js";
 import {InMemoryHotelRepository} from "./repositories/memory.repository.js";
 import {env} from "./config/env.js";
 const state=seedState();
-if(env.SEED_DEMO==="false"){state.categories=[];state.rooms=[];state.guests=[];state.bookings=[];state.payments=[];state.pricingRules=[];state.services=[];state.promos=[];state.audit=[];state.notifications=[];state.invoices=[];state.bookingExtras=[]}
+if(env.SEED_DEMO==="false"){state.categories=[];state.amenities=[];state.rooms=[];state.guests=[];state.bookings=[];state.payments=[];state.pricingRules=[];state.services=[];state.promos=[];state.audit=[];state.notifications=[];state.invoices=[];state.bookingExtras=[]}
 state.settings.currency=env.CURRENCY;state.settings.taxRate=env.TAX_RATE;state.settings.pendingTtlMinutes=env.PENDING_BOOKING_TTL_MINUTES;
 const admin=state.users.find(x=>x.email==="admin@stayflow.test");if(admin)admin.passwordHash=await bcrypt.hash("ChangeMe123!",env.BCRYPT_ROUNDS);
 const repository=new InMemoryHotelRepository(state);const snapshot=await repository.readState();
