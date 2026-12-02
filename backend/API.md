@@ -519,3 +519,21 @@ Module middleware is applied after authentication. Role checks on guest self-ser
 - Unpaid Pending bookings are auto-cancelled by a one-minute scheduled job after the configured TTL. Seeded bookings are Confirmed and are not auto-cancelled.
 - The seed dataset defaults to exactly 4 categories, 40 rooms, 12 guests, 8 bookings and 8 payments, with PKR currency. `SEED_DEMO=false` disables demo records and the demo administrator; in production, provide `ADMIN_EMAIL` and `ADMIN_PASSWORD` to bootstrap the first Super Admin. The standalone `npm run seed` command validates and reports the in-memory seed; the running API initializes its own in-memory state at startup. Demo admin is `admin@stayflow.test` / `ChangeMe123!`; change this before any shared environment.
 - When `DATABASE_URL` is configured, the API uses `PostgresHotelRepository` with a PostgreSQL JSONB state row and row-locked transactions, so committed hotel records survive API restarts and concurrent API processes serialize writes. Production startup rejects a missing `DATABASE_URL`; local development may omit it and use the process-local memory adapter. Configure managed PostgreSQL backups and TLS. Document fields are metadata only; payment/refund entries are accounting records, not real gateway transactions; notifications are queued only. No payment gateway, email/SMS provider, or binary document storage is connected.
+
+## Room date blocks
+
+### GET /room-blocks
+- **Auth / role:** Bearer; Super Admin, Manager, Receptionist (`rooms:read`).
+- **Query:** `roomId?: string`, `from?: YYYY-MM-DD`, `to?: YYYY-MM-DD`.
+- **200 response:** `{ data: RoomBlock[] }`.
+
+### POST /room-blocks
+- **Auth / role:** Bearer; Super Admin or Manager.
+- **Body:** `{ roomId: string, startDate: YYYY-MM-DD, endDate: YYYY-MM-DD, reason: string }`.
+- **201 response:** created room block.
+- **Errors:** 400 invalid dates/reason; 401; 403; 404 room; 409 overlapping reservation or room block.
+
+### DELETE /room-blocks/:id
+- **Auth / role:** Bearer; Super Admin or Manager.
+- **204 response:** room block removed.
+- **Errors:** 401; 403; 404.
