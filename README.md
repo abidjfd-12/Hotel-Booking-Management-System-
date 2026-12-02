@@ -160,7 +160,7 @@ The API list is a proposed contract, not an existing server.
 
 - No real identity verification, user password authentication, email/SMS/WhatsApp delivery, payment gateway or document upload is connected.
 - Guest lookup is a demonstration identity check using booking contact details, not secure account authentication.
-- The guest state and reservations remain in memory and reset on page reload.
+- Guest operational data persists in this browser's local storage across reloads, but is not shared across devices or stored in a server database.
 - Room photography uses remote Unsplash image URLs and requires an internet connection; local fallback photography is included as alternate remote URLs.
 
 
