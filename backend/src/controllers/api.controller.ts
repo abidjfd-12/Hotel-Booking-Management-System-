@@ -1,4 +1,4 @@
-import type {Request,Response} from "express";import {z} from "zod";import {HotelService} from "../services/hotel.service.js";import {badRequest,notFound} from "../utils/errors.js";
+import type {Request,Response} from "express";import {z} from "zod";import {HotelService} from "../services/hotel.service.js";import {badRequest,notFound,AppError} from "../utils/errors.js";
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/);const money=z.number().positive();
 export class ApiController{
  constructor(private svc:HotelService){}
@@ -39,5 +39,16 @@ export class ApiController{
 
 
  availabilityCalendar=async(req:Request,res:Response)=>{const q=z.object({from:date,to:date,guests:z.coerce.number().int().positive().default(1),categoryId:z.string().optional()}).parse(req.query);const start=Date.parse(q.from+"T00:00:00Z"),end=Date.parse(q.to+"T00:00:00Z");if(end<start||end-start>31*86400000)throw badRequest("Calendar range must be 1 to 32 days");const days=[];for(let t=start;t<=end;t+=86400000){const a=new Date(t).toISOString().slice(0,10),b=new Date(t+86400000).toISOString().slice(0,10);days.push({date:a,rooms:await this.svc.availability(a,b,q.guests,q.categoryId)})}res.json({data:days})};
+
+
+ guestProfile=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new AppError(403,"Guest profile required");res.json(await this.svc.getGuest(req.user.guestId))};
+ updateOwnGuestProfile=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new AppError(403,"Guest profile required");res.json(await this.svc.updateGuest(req.user.guestId,z.object({name:z.string().min(2).optional(),phone:z.string().min(7).optional(),cnic:z.string().optional(),country:z.string().optional()}).parse(req.body),req.user.id))};
+ guestPayments=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new AppError(403,"Guest profile required");res.json({data:await this.svc.guestPayments(req.user.guestId)})};
+ guestDocument=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new AppError(403,"Guest profile required");const q=z.object({document:z.string().min(1).max(500)}).parse(req.body);res.status(201).json(await this.svc.addGuestDocument(req.user.guestId,q.document,req.user.id))};
+ getGuest=async(req:Request,res:Response)=>res.json(await this.svc.getGuest(req.params.id));
+ deleteGuest=async(req:Request,res:Response)=>{await this.svc.deleteGuest(req.params.id,req.user!.id);res.status(204).end()};
+ walkIn=async(req:Request,res:Response)=>{const q=z.object({guestId:z.string(),roomId:z.string(),checkIn:date,checkOut:date,adults:z.number().int().positive().default(1),children:z.number().int().nonnegative().default(0),extraBeds:z.number().int().nonnegative().default(0),earlyCheckIn:z.boolean().optional()}).parse(req.body);res.status(201).json(await this.svc.walkIn(q,req.user!.id))};
+ moveRoom=async(req:Request,res:Response)=>{const q=z.object({roomIds:z.array(z.string()).min(1)}).parse(req.body);res.json(await this.svc.moveCheckedInRoom(req.params.id,q.roomIds,req.user!.id))};
+ createStaff=async(req:Request,res:Response)=>{const q=z.object({name:z.string().min(2),email:z.string().email(),password:z.string().min(12),role:z.enum(["Manager","Receptionist","Accountant"])}).parse(req.body);res.status(201).json(await this.svc.createStaff(q,req.user!.id))};
 
 }
