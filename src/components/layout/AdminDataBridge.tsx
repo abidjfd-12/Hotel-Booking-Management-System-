@@ -12,9 +12,9 @@ export function AdminDataBridge(){
  const canOperate=!!admin&&admin.role!=='Accountant';
  const categories=useCategoriesQuery(canOperate);
  const rooms=useRoomsQuery(canOperate);
- const bookings=useBookingsQuery({},canOperate);
- const guests=useGuestsQuery({},canOperate);
- const payments=usePaymentsQuery({},!!admin&&['Super Admin','Manager','Accountant'].includes(admin.role));
+ const bookings=useBookingsQuery({limit:100},canOperate);
+ const guests=useGuestsQuery({limit:100},canOperate);
+ const payments=usePaymentsQuery({limit:100},!!admin&&['Super Admin','Manager','Accountant'].includes(admin.role));
  const settings=useSettingsQuery(!!admin&&['Super Admin','Manager'].includes(admin.role));
  useEffect(()=>{
   if(categories.data?.data){const existing=useHotelStore.getState().roomCategories;useHotelStore.setState({roomCategories:categories.data.data.map(c=>({...c,image:existing.find(x=>x.id===c.id)?.image||''}))});}
