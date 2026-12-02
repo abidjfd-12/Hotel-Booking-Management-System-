@@ -11,8 +11,10 @@ import type { HotelRepository } from "./repository.js";
 export class PostgresHotelRepository implements HotelRepository {
   private readonly pool: Pool;
   private readonly ready: Promise<void>;
+  private readonly defaults: DatabaseState;
 
   constructor(seed: DatabaseState, connectionString: string) {
+    this.defaults = structuredClone(seed);
     this.pool = new Pool({
       connectionString,
       max: 10,
@@ -37,12 +39,21 @@ export class PostgresHotelRepository implements HotelRepository {
     );
   }
 
+  private normalize(stored: Partial<DatabaseState>): DatabaseState {
+    return {
+      ...structuredClone(this.defaults),
+      ...stored,
+      settings: { ...this.defaults.settings, ...(stored.settings || {}) },
+      roomBlocks: stored.roomBlocks || [],
+    };
+  }
+
   private async stateFrom(client: PoolClient): Promise<DatabaseState> {
     const result = await client.query<{ state: DatabaseState }>(
       "SELECT state FROM stayflow_state WHERE id = 1 FOR UPDATE",
     );
     if (!result.rows[0]) throw new Error("STAYFLOW database state row is missing");
-    return structuredClone(result.rows[0].state);
+    return this.normalize(result.rows[0].state as Partial<DatabaseState>);
   }
 
   async readState(): Promise<DatabaseState> {
