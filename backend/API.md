@@ -10,6 +10,18 @@ Base URL: `http://localhost:4000/api`. All request bodies are JSON except CSV do
 - **Common HTTP errors:** 400 invalid input/date; 401 missing, invalid or expired token; 403 role/ownership restriction; 404 missing resource; 409 business-rule conflict; 429 rate limit; 500 unexpected server error.
 - **Auth abbreviations:** Public = no token; Bearer = valid access token. `Super Admin` and `Manager` have broad module access; `Receptionist` has front-desk permissions; `Accountant` has payment/invoice/report permissions; `Guest` is limited to self-service routes.
 
+## Role and permission matrix
+
+| Role | Allowed module access |
+|---|---|
+| Super Admin | All modules; only role allowed to create staff accounts |
+| Manager | Hotel operations, inventory, guests, bookings, payments, invoices, reports, settings and audit/notification management |
+| Receptionist | Room/amenity read, housekeeping, bookings, guest profiles, availability, check-in/out, extra services and dashboard; no payment or settings access |
+| Accountant | Payments, refunds, receipts, invoices, reports and dashboard; no booking/guest mutation |
+| Guest | Own profile, documents, bookings, payments, receipts and invoices only; guestId is derived from signed JWT claims |
+
+Module middleware is applied after authentication. Role checks on guest self-service routes additionally enforce Guest role; the service layer checks record ownership for receipts and guest-specific data. Manager/Super Admin broad permissions do not bypass business-rule validation.
+
 ## Authentication
 
 ### POST /auth/signup
@@ -327,7 +339,7 @@ Base URL: `http://localhost:4000/api`. All request bodies are JSON except CSV do
 - **Auth / role:** Bearer; Super Admin, Manager, Accountant (`payments:write`).
 - **Path:** `id` booking ID.
 - **Body:** `{ amount: positive number, method: "cash"|"card"|"bank"|"jazzcash"|"easypaisa" }`.
-- **201 response:** `{ payment: Payment, balance: number, paid: number }`; refund cannot exceed net amount paid.
+- **201 response:** `{ payment: Payment, balance: number, paid: number }`; refund cannot exceed net amount paid; payment/refund collection is closed for Cancelled and No-show bookings.
 - **Errors:** 400; 401; 403; 404; 409 refund exceeds amount paid.
 
 ### GET /payments/:id/receipt
