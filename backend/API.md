@@ -397,11 +397,11 @@ Module middleware is applied after authentication. Role checks on guest self-ser
 ### GET /promos
 - **Auth / role:** Bearer; Super Admin, Manager, Receptionist (`bookings:read`).
 - **Query:** `search?,page?,limit?`.
-- **200 response:** paginated `PromoCode[]`.
+- **200 response:** paginated `PromoCode[]` including server-managed `usedCount` and optional `usageLimit`.
 
 ### POST /promos
 - **Auth / role:** Bearer; Super Admin or Manager.
-- **Body:** `{ code: string, percent?: number (0–100), amount?: non-negative number, validFrom: YYYY-MM-DD, validTo: YYYY-MM-DD, active?: boolean }`. Exactly one positive discount type must be supplied; validity dates are inclusive.
+- **Body:** `{ code: string, percent?: number (0–100), amount?: non-negative number, validFrom: YYYY-MM-DD, validTo: YYYY-MM-DD, active?: boolean }`. Exactly one positive discount type must be supplied; validity dates are inclusive. `usageLimit` is optional; when supplied, the promo is rejected after that many successful bookings. `usedCount` is server-managed and is never accepted from clients.
 - **201 response:** created `PromoCode`.
 - **Errors:** 400 invalid discount/date; 401; 403.
 
@@ -505,5 +505,5 @@ Module middleware is applied after authentication. Role checks on guest self-ser
 - A check-out creates one invoice snapshot; repeated invoice reads return that invoice. Payments/refunds update the paid/balance figures on existing invoices.
 - Check-out changes rooms to Cleaning; housekeeping can later mark them Ready. Walk-in registration creates Pending → Confirmed → Checked-in history and occupies the selected room atomically.
 - Unpaid Pending bookings are auto-cancelled by a one-minute scheduled job after the configured TTL. Seeded bookings are Confirmed and are not auto-cancelled.
-- The seed dataset defaults to exactly 4 categories, 40 rooms, 12 guests, 8 bookings and 8 payments, with PKR currency. Demo admin is `admin@stayflow.test` / `ChangeMe123!`; change this before any shared environment.
+- The seed dataset defaults to exactly 4 categories, 40 rooms, 12 guests, 8 bookings and 8 payments, with PKR currency. `SEED_DEMO=false` disables demo records and the demo administrator; in production, provide `ADMIN_EMAIL` and `ADMIN_PASSWORD` to bootstrap the first Super Admin. The standalone `npm run seed` command validates and reports the in-memory seed; the running API initializes its own in-memory state at startup. Demo admin is `admin@stayflow.test` / `ChangeMe123!`; change this before any shared environment.
 - Prompt 1 uses a process-local in-memory repository. Data resets on restart; multiple instances do not share state. Document fields are metadata only; payment/refund entries are accounting records, not real gateway transactions; notifications are queued only. No persistent database or paid provider is integrated in this phase.
