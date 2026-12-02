@@ -33,4 +33,6 @@ describe("HTTP API end-to-end hotel stay workflow",()=>{
   const staffBookings=await call("/api/bookings","GET",undefined,guestToken);expect(staffBookings.status).toBe(403);
  });
 
+ it("returns structured validation and not-found errors over HTTP",async()=>{const malformed=await fetch(base+"/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:"{"});expect(malformed.status).toBe(400);const bad=await call("/api/bookings","POST",{guestId:"guest-9",roomId:"room-38",checkIn:"2027-06-20",checkOut:"2027-06-19"});expect(bad.status).toBe(400);const missing=await call("/api/route-that-does-not-exist");expect(missing.status).toBe(404);expect(missing.data.error).toBe("Route not found")});
+
 });
