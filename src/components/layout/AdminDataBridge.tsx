@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useHotelStore } from '../../store/useHotelStore';
 import { bookingStatus, type ApiBooking, type ApiBookingStatus } from '../../services/hotelApi';
-import { useBookingsQuery, useCategoriesQuery, useGuestsQuery, usePaymentsQuery, useRoomsQuery, useSettingsQuery } from '../../services/queries';
+import { useBookingsQuery, useCategoriesQuery, useGuestsQuery, usePaymentsQuery, useRoomsQuery, useSettingsQuery, useRoomBlocksQuery } from '../../services/queries';
 
 const roomStatus=(s:string):'available'|'occupied'|'reserved'|'cleaning'|'maintenance'=>s==='Ready'?'available':s==='Occupied'?'occupied':s==='Cleaning'?'cleaning':s==='Blocked'?'maintenance':s==='Maintenance'?'maintenance':'available';
 const paymentMethod=(s:string):'Cash'|'Card'|'Bank'|'JazzCash'|'Easypaisa'=>({cash:'Cash',card:'Card',bank:'Bank',jazzcash:'JazzCash',easypaisa:'Easypaisa'} as Record<string,'Cash'|'Card'|'Bank'|'JazzCash'|'Easypaisa'>)[s]||'Cash';
@@ -15,6 +15,7 @@ export function AdminDataBridge(){
  const bookings=useBookingsQuery({limit:100},canOperate);
  const guests=useGuestsQuery({limit:100},canOperate);
  const payments=usePaymentsQuery({limit:100},!!admin&&['Super Admin','Manager','Accountant'].includes(admin.role));
+ const roomBlocks=useRoomBlocksQuery(canOperate);
  const settings=useSettingsQuery(!!admin&&['Super Admin','Manager'].includes(admin.role));
  useEffect(()=>{
   if(categories.data?.data){const existing=useHotelStore.getState().roomCategories;useHotelStore.setState({roomCategories:categories.data.data.map(c=>({...c,image:existing.find(x=>x.id===c.id)?.image||''}))});}
@@ -22,6 +23,7 @@ export function AdminDataBridge(){
  useEffect(()=>{
   if(rooms.data?.data){const cats=useHotelStore.getState().roomCategories;useHotelStore.setState({rooms:rooms.data.data.map(r=>({id:r.id,number:r.number,floor:r.floor,categoryId:r.categoryId,status:roomStatus(r.status),rate:cats.find(c=>c.id===r.categoryId)?.baseRate||0,capacity:r.capacity,notes:r.notes}))});}
  },[rooms.data,categories.data]);
+ useEffect(()=>{if(roomBlocks.data?.data)useHotelStore.setState({roomBlocks:roomBlocks.data.data.map(b=>({id:b.id,roomId:b.roomId,startDate:b.startDate,endDate:b.endDate,reason:b.reason}))});},[roomBlocks.data]);
  useEffect(()=>{if(bookings.data?.data)useHotelStore.setState({bookings:bookings.data.data.map(mapBooking)});},[bookings.data]);
  useEffect(()=>{if(guests.data?.data){const existing=useHotelStore.getState().guestProfiles;useHotelStore.setState({guestProfiles:guests.data.data.map(g=>({...g,country:g.country||'',avatar:existing.find(x=>x.id===g.id)?.avatar||'https://ui-avatars.com/api/?name='+encodeURIComponent(g.name)}))});}},[guests.data]);
  useEffect(()=>{if(payments.data?.data)useHotelStore.setState({payments:payments.data.data.map(p=>({id:p.id,bookingId:p.bookingId,amount:p.amount,method:paymentMethod(p.method),status:p.status==='refunded'?'refunded':p.status==='pending'?'partial':'paid',date:p.createdAt.slice(0,10),reference:p.reference}))});},[payments.data]);
