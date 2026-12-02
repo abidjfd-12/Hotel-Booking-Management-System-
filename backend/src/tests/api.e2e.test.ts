@@ -24,7 +24,7 @@ describe("HTTP API end-to-end hotel stay workflow",()=>{
  });
  it("restricts staff resources and scopes guest self-service to the authenticated profile",async()=>{
   const signup=await call("/api/auth/signup","POST",{name:"API Guest",email:"api-guest@example.test",password:"StrongPass123!",phone:"+923007777777"},"");expect(signup.status).toBe(201);const guestToken=signup.data.accessToken;const refreshAsAccess=await call("/api/guest/profile","GET",undefined,signup.data.refreshToken);expect(refreshAsAccess.status).toBe(401);
-  const profile=await call("/api/guest/profile","GET",undefined,guestToken);expect(profile.status).toBe(200);expect(profile.data.email).toBe("api-guest@example.test");
+  const profile=await call("/api/guest/profile","GET",undefined,guestToken);expect(profile.status).toBe(200);expect(profile.data.email).toBe("api-guest@example.test");const logout=await call("/api/auth/logout","POST",undefined,guestToken);expect(logout.status).toBe(204);const afterLogout=await call("/api/guest/profile","GET",undefined,guestToken);expect(afterLogout.status).toBe(401);const refreshAfterLogout=await call("/api/auth/refresh","POST",{refreshToken:signup.data.refreshToken},"");expect(refreshAfterLogout.status).toBe(401);
   const deniedGuests=await call("/api/guests","GET",undefined,guestToken);expect(deniedGuests.status).toBe(403);
   const deniedRooms=await call("/api/rooms","POST",{number:"999",floor:9,categoryId:"cat-standard",capacity:2},"");expect(deniedRooms.status).toBe(401);
   const deniedRoomWrite=await call("/api/rooms","POST",{number:"999",floor:9,categoryId:"cat-standard",capacity:2},guestToken);expect(deniedRoomWrite.status).toBe(403);
