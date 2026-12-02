@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/
 import { hotelApi, type ApiBooking, type ApiBookingStatus, type Page } from './hotelApi';
 
 export const hotelKeys = {
-  categories:['hotel','categories'] as const, rooms:['hotel','rooms'] as const,
+  categories:['hotel','categories'] as const, roomBlocks:['hotel','roomBlocks'] as const, rooms:['hotel','rooms'] as const,
   bookings:['hotel','bookings'] as const, guests:['hotel','guests'] as const,
   payments:['hotel','payments'] as const, dashboard:['hotel','dashboard'] as const,
   settings:['hotel','settings'] as const, notifications:['hotel','notifications'] as const,
@@ -10,6 +10,9 @@ export const hotelKeys = {
   guestInvoices:['guest','invoices'] as const,
 };
 export const useCategoriesQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.categories,queryFn:({signal})=>hotelApi.categories(signal),enabled});
+export const useRoomBlocksQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.roomBlocks,queryFn:({signal})=>hotelApi.roomBlocks(signal),enabled});
+export function useCreateRoomBlockMutation(){const qc=useQueryClient();return useMutation({mutationFn:hotelApi.createRoomBlock,onSuccess:()=>Promise.all([qc.invalidateQueries({queryKey:hotelKeys.roomBlocks}),qc.invalidateQueries({queryKey:hotelKeys.rooms})])});}
+export function useDeleteRoomBlockMutation(){const qc=useQueryClient();return useMutation({mutationFn:hotelApi.deleteRoomBlock,onSuccess:()=>Promise.all([qc.invalidateQueries({queryKey:hotelKeys.roomBlocks}),qc.invalidateQueries({queryKey:hotelKeys.rooms})])});}
 export const useRoomsQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.rooms,queryFn:({signal})=>hotelApi.rooms(signal),enabled});
 export const useBookingsQuery=(filters:{search?:string;status?:string;page?:number;limit?:number}={},enabled=true)=>useQuery({queryKey:[...hotelKeys.bookings,filters],queryFn:({signal})=>hotelApi.bookings(filters,signal),refetchInterval:30000,enabled});
 export const useGuestsQuery=(filters:{search?:string;page?:number;limit?:number}={},enabled=true)=>useQuery({queryKey:[...hotelKeys.guests,filters],queryFn:({signal})=>hotelApi.guests(filters,signal),enabled});
