@@ -128,3 +128,38 @@ test('guest can modify and cancel only their own reservation from My Stays', asy
   await page.getByRole('button', { name: 'Cancel reservation' }).click();
   await expect(page.getByText('cancelled', { exact: false })).toBeVisible();
 });
+
+test('operations canvas moves a confirmed reservation by drag and drop', async ({ page, request }) => {
+  const adminLogin = await request.post(`${apiBase}/auth/login`, { data: adminCredentials });
+  expect(adminLogin.ok()).toBeTruthy();
+  const adminToken = (await adminLogin.json()).accessToken;
+  const headers = { Authorization: `Bearer ${adminToken}` };
+  const created = await request.post(`${apiBase}/bookings`, {
+    headers,
+    data: { guestId: 'guest-9', roomId: 'room-35', checkIn: '2027-09-10', checkOut: '2027-09-12', adults: 2 },
+  });
+  expect(created.status()).toBe(201);
+  const booking = await created.json();
+  const confirmed = await request.post(`${apiBase}/bookings/${booking.id}/confirm`, { headers });
+  expect(confirmed.status()).toBe(200);
+
+  await page.goto('/admin/login');
+  await page.getByLabel('Email address').fill(adminCredentials.email);
+  await page.getByLabel('Password').fill(adminCredentials.password);
+  await page.getByRole('button', { name: /enter workspace/i }).click();
+  await expect(page).toHaveURL(/\\/admin$/);
+  const sourceRoom = page.getByRole('button', { name: /135/ });
+  const targetRoom = page.getByRole('button', { name: /136/ });
+  await expect(sourceRoom).toBeVisible();
+  await expect(targetRoom).toBeVisible();
+  const moveResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith(`/bookings/${booking.id}`) &&
+    response.request().method() === 'PATCH',
+  );
+  await sourceRoom.dragTo(targetRoom);
+  const moveResponse = await moveResponsePromise;
+  expect(moveResponse.status()).toBe(200);
+  const moved = await request.get(`${apiBase}/bookings?search=${booking.reference}`, { headers });
+  expect(moved.status()).toBe(200);
+  expect((await moved.json()).data[0].roomIds).toContain('room-36');
+});
