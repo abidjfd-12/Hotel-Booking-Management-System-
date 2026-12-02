@@ -30,7 +30,7 @@ export const openapi={openapi:"3.0.3",info:{title:"STAYFLOW Hotel Management API
 "/pricing-rules":{get:{summary:"List pricing rules"},post:{summary:"Create pricing rule"}},
 "/pricing-rules/{id}":{patch:{summary:"Update pricing rule"},delete:{summary:"Delete pricing rule"}},
 "/guests":{get:{summary:"List guests"},post:{summary:"Create guest"}},
-"/guests/{id}":{patch:{summary:"Update guest profile"}},
+
 "/bookings":{get:{summary:"List bookings"},post:{summary:"Create booking"}},
 "/bookings/group":{post:{summary:"Create multi-room group booking"}},
 "/bookings/{id}":{patch:{summary:"Update booking dates or room assignment"}},
