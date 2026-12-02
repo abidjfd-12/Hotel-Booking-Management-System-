@@ -1,6 +1,49 @@
-import {api} from './apiClient';
-export interface Page<T>{data:T[];pagination?:{page:number;limit:number;total:number;pages:number}}
-export interface ApiBooking{id:string;reference:string;guestId:string;roomId:string|null;checkIn:string;checkOut:string;adults:number;children:number;status:'Pending'|'Confirmed'|'Checked-in'|'Checked-out'|'Cancelled'|'No-show';total:number;paid:number;source:string}
-const qs=(v:Record<string,string|number|undefined>)=>new URLSearchParams(Object.entries(v).filter(([,x])=>x!==undefined).map(([k,x])=>[k,String(x)])).toString();
-export const hotelApi={availability:(v:{checkIn:string;checkOut:string;guests?:number;categoryId?:string},signal?:AbortSignal)=>api<{data:unknown[]}>(`/availability?${qs(v)}`,{signal}),rooms:(signal?:AbortSignal)=>api<Page<any>>('/rooms',{signal}),bookings:(signal?:AbortSignal)=>api<Page<ApiBooking>>('/bookings',{signal}),guests:(signal?:AbortSignal)=>api<Page<any>>('/guests',{signal}),payments:(signal?:AbortSignal)=>api<Page<any>>('/payments',{signal}),dashboard:(signal?:AbortSignal)=>api<Record<string,unknown>>('/dashboard',{signal}),createBooking:(body:Record<string,unknown>)=>api<ApiBooking>('/bookings',{method:'POST',body:JSON.stringify(body),retry:false}),confirm:(id:string)=>api<ApiBooking>(`/bookings/${encodeURIComponent(id)}/confirm`,{method:'POST',retry:false}),cancel:(id:string,reason:string)=>api<ApiBooking>(`/bookings/${encodeURIComponent(id)}/cancel`,{method:'POST',body:JSON.stringify({reason}),retry:false}),checkIn:(id:string)=>api<ApiBooking>(`/bookings/${encodeURIComponent(id)}/check-in`,{method:'POST',body:'{}',retry:false}),checkOut:(id:string)=>api<ApiBooking>(`/bookings/${encodeURIComponent(id)}/check-out`,{method:'POST',body:'{}',retry:false})};
-export const bookingStatus=(s:ApiBooking['status'])=>({'Pending':'pending','Confirmed':'confirmed','Checked-in':'checked_in','Checked-out':'checked_out','Cancelled':'cancelled','No-show':'no_show'} as const)[s];
+import { api } from './apiClient';
+
+export interface Page<T> { data: T[]; pagination?: { page: number; limit: number; total: number; pages: number } }
+export type ApiBookingStatus = 'Pending' | 'Confirmed' | 'Checked-in' | 'Checked-out' | 'Cancelled' | 'No-show';
+export interface ApiBooking {
+  id: string; reference: string; guestId: string; roomIds: string[]; checkIn: string; checkOut: string;
+  adults: number; children: number; extraBeds?: number; status: ApiBookingStatus; subtotal: number;
+  extras: number; tax: number; discount: number; total: number; paid: number; source: string;
+  promoCode?: string; groupId?: string; cancellationCharge?: number; createdAt: string;
+  history: { from: ApiBookingStatus | null; to: ApiBookingStatus; at: string; by: string; note?: string }[];
+}
+export interface ApiRoom { id:string; number:string; floor:number; categoryId:string; status:'Ready'|'Occupied'|'Cleaning'|'Maintenance'|'Blocked'; capacity:number; notes?:string }
+export interface ApiCategory { id:string; name:string; description:string; baseRate:number; capacity:number; amenities:string[] }
+export interface ApiGuest { id:string; name:string; email:string; phone:string; country?:string; vip:boolean; blacklisted:boolean; notes?:string; documents:string[]; createdAt:string }
+export interface ApiPayment { id:string; bookingId:string; amount:number; type:string; method:'cash'|'card'|'bank'|'jazzcash'|'easypaisa'; status:string; reference:string; createdAt:string }
+
+const qs = (v:Record<string,string|number|undefined>) => new URLSearchParams(Object.entries(v).filter(([,x])=>x!==undefined).map(([k,x])=>[k,String(x)])).toString();
+const idPath = (id:string) => encodeURIComponent(id);
+export const hotelApi = {
+  availability:(v:{checkIn:string;checkOut:string;guests?:number;categoryId?:string},signal?:AbortSignal)=>api<{data:(ApiRoom&{category:ApiCategory})[]}>(`/availability?${qs(v)}`,{signal}),
+  availabilityCalendar:(v:{from:string;to:string;guests?:number;categoryId?:string},signal?:AbortSignal)=>api<{data:{date:string;rooms:ApiRoom[]}[]}>(`/availability/calendar?${qs(v)}`,{signal}),
+  categories:(signal?:AbortSignal)=>api<Page<ApiCategory>>('/room-categories',{signal}),
+  rooms:(signal?:AbortSignal)=>api<Page<ApiRoom>>('/rooms',{signal}),
+  bookings:(v:{search?:string;status?:string;page?:number;limit?:number}={},signal?:AbortSignal)=>api<Page<ApiBooking>>(`/bookings?${qs(v)}`,{signal}),
+  guests:(v:{search?:string;page?:number;limit?:number}={},signal?:AbortSignal)=>api<Page<ApiGuest>>(`/guests?${qs(v)}`,{signal}),
+  payments:(v:{search?:string;page?:number;limit?:number}={},signal?:AbortSignal)=>api<Page<ApiPayment>>(`/payments?${qs(v)}`,{signal}),
+  dashboard:(signal?:AbortSignal)=>api<Record<string,unknown>>('/dashboard',{signal}),
+  settings:(signal?:AbortSignal)=>api<Record<string,unknown>>('/settings',{signal}),
+  report:(from:string,to:string,signal?:AbortSignal)=>api<Record<string,unknown>>(`/reports/summary?${qs({from,to})}`,{signal}),
+  createBooking:(body:{guestId:string;roomId?:string;roomIds?:string[];checkIn:string;checkOut:string;adults:number;children?:number;source?:string;promoCode?:string})=>api<ApiBooking>('/bookings',{method:'POST',body:JSON.stringify(body),retry:false}),
+  updateBooking:(id:string,body:Partial<Pick<ApiBooking,'checkIn'|'checkOut'|'adults'|'children'>>&{roomIds?:string[]})=>api<ApiBooking>(`/bookings/${idPath(id)}`,{method:'PATCH',body:JSON.stringify(body),retry:false}),
+  confirm:(id:string)=>api<ApiBooking>(`/bookings/${idPath(id)}/confirm`,{method:'POST',retry:false}),
+  cancel:(id:string,reason:string)=>api<ApiBooking>(`/bookings/${idPath(id)}/cancel`,{method:'POST',body:JSON.stringify({reason}),retry:false}),
+  checkIn:(id:string,earlyCheckIn=false)=>api<ApiBooking>(`/bookings/${idPath(id)}/check-in`,{method:'POST',body:JSON.stringify({earlyCheckIn}),retry:false}),
+  checkOut:(id:string,lateCheckout=false)=>api<Record<string,unknown>>(`/bookings/${idPath(id)}/check-out`,{method:'POST',body:JSON.stringify({lateCheckout}),retry:false}),
+  walkIn:(body:{guestId:string;roomId:string;checkIn:string;checkOut:string;adults:number;children?:number;earlyCheckIn?:boolean})=>api<ApiBooking>('/check-in/walk-in',{method:'POST',body:JSON.stringify(body),retry:false}),
+  collectPayment:(id:string,body:{amount:number;type:'advance'|'partial'|'full'|'deposit';method:ApiPayment['method']})=>api<{payment:ApiPayment;balance:number;paid:number}>(`/bookings/${idPath(id)}/payments`,{method:'POST',body:JSON.stringify(body),retry:false}),
+  housekeeping:(id:string,status:'Ready'|'Cleaning'|'Maintenance')=>api<ApiRoom>(`/rooms/${idPath(id)}/housekeeping`,{method:'PATCH',body:JSON.stringify({status}),retry:false}),
+  notifications:(signal?:AbortSignal)=>api<{data:any[]}>('/notifications',{signal}),
+  queueNotification:(body:{recipient:string;channel:'in-app'|'email'|'sms';subject:string;message:string})=>api<any>('/notifications',{method:'POST',body:JSON.stringify(body),retry:false}),
+  guestSignup:(body:{name:string;email:string;password:string;phone:string;cnic?:string})=>api<{accessToken:string;refreshToken:string;user:{id:string;name:string;email:string;role:string}}>('/auth/signup',{method:'POST',body:JSON.stringify(body),retry:false}),
+  guestBookings:(signal?:AbortSignal)=>api<{data:ApiBooking[]}>('/guest/bookings',{signal}),
+  guestProfile:(signal?:AbortSignal)=>api<ApiGuest>('/guest/profile',{signal}),
+  guestCreateBooking:(body:{roomId:string;checkIn:string;checkOut:string;adults:number;children?:number;promoCode?:string})=>api<ApiBooking>('/guest/bookings',{method:'POST',body:JSON.stringify(body),retry:false}),
+  guestUpdateBooking:(id:string,body:{checkIn?:string;checkOut?:string;adults?:number;children?:number})=>api<ApiBooking>(`/guest/bookings/${idPath(id)}`,{method:'PATCH',body:JSON.stringify(body),retry:false}),
+  guestCancelBooking:(id:string,reason:string)=>api<ApiBooking>(`/guest/bookings/${idPath(id)}/cancel`,{method:'POST',body:JSON.stringify({reason}),retry:false}),
+  guestInvoices:(signal?:AbortSignal)=>api<{data:Record<string,unknown>[]}>('/guest/invoices',{signal}),
+};
+export const bookingStatus=(s:ApiBookingStatus)=>({'Pending':'pending','Confirmed':'confirmed','Checked-in':'checked_in','Checked-out':'checked_out','Cancelled':'cancelled','No-show':'no_show'} as const)[s];
