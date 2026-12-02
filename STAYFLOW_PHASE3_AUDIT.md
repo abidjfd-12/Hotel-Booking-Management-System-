@@ -32,3 +32,10 @@ A syntax transpilation pass is not equivalent to a full TypeScript typecheck or 
 ## Verdict
 
 Phase 3 source files and routes are present, and archive/syntax checks passed. Full technical success remains **unverified** because dependencies could not be installed and the app could not be built or exercised in a browser. The findings above should be fixed before treating the guest workflows as complete. This is a frontend demo, not a production hotel booking system.
+
+
+## Follow-up remediation status
+
+Addressed in source: guest date changes now return an explicit success/failure result, validate dates and room availability, and recalculate nightly pricing plus configured tax; the guest UI only closes after a successful update and displays a rejection message otherwise. Guest profile creation and reservation creation now occur in one Zustand state update after validation, preventing an orphan profile when a room/date check fails. Operational demo state now persists in browser local storage, excluding the staff login session and transient UI state.
+
+**Still requires backend/provider integration:** staff and guest identity verification, server-enforced role authorization, durable multi-device database persistence, real payment/refund processing, and real notification delivery. The demo login, contact-detail lookup, local storage, payment simulation, and message preview must not be represented as production security or payment capabilities. Full dependency-backed typecheck/build and browser end-to-end verification remain outstanding.

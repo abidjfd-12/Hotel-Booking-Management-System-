@@ -1,6 +1,6 @@
 # STAYFLOW — Hotel Booking Management System
 
-Phase 1, Phase 2 and Phase 3 frontend source. This project is a frontend-only React application using realistic in-memory mock data. No backend, external payment processor, email provider, or database is connected.
+Phase 1, Phase 2 and Phase 3 frontend source. This project is a frontend-only React application using realistic demo data. Operational demo changes persist in the current browser's local storage; no backend, external payment processor, email provider, or shared database is connected.
 
 ## Stack
 
@@ -103,7 +103,7 @@ Refund ledger rows use a negative amount and `status: refunded`, so net collecti
 - `src/pages/`: route-level screens.
 - `src/components/`: shared UI, admin shell, room canvas and room drawer.
 
-The Zustand store is in-memory. Refreshing the browser resets demo changes to the seed data. The ID document picker creates a local preview only; it does not upload a file.
+The Zustand store hydrates from browser local storage and saves operational changes on this device. It does not synchronize between devices or replace a server database. The ID document picker creates a local preview only; it does not upload a file.
 
 ## Important business rules implemented
 
@@ -128,7 +128,7 @@ The Zustand store is in-memory. Refreshing the browser resets demo changes to th
 - Payments, refunds, and invoice/receipt printing are simulations; no funds are moved.
 - Auto-cancellation runs only when an administrator presses the simulation button; it is not a background scheduler.
 - Guest ID documents are previewed locally and are not persisted or uploaded.
-- Hotel state is not persisted across page reloads.
+- Operational demo state persists in this browser's local storage only; clearing browser storage removes it, and it is not shared across devices.
 - Email, SMS, WhatsApp, and OTA integrations are not connected.
 
 ## Expected backend API surface for a later implementation
@@ -162,3 +162,8 @@ The API list is a proposed contract, not an existing server.
 - Guest lookup is a demonstration identity check using booking contact details, not secure account authentication.
 - The guest state and reservations remain in memory and reset on page reload.
 - Room photography uses remote Unsplash image URLs and requires an internet connection; local fallback photography is included as alternate remote URLs.
+
+
+## Data persistence and production-readiness notice
+
+Operational changes are saved in this browser's local storage so they survive a refresh on the same browser/device. This is not a shared database and provides no multi-device synchronization or backup. The demo admin login remains a hard-coded frontend credential and guest access still matches contact details; neither is secure authentication. Role checks remain client-side only. Payment, refund, and notification actions remain simulations and do not move money or deliver messages. Do not use this frontend demo to store real guest identity documents or operate a live hotel without a backend, server-side authorization, secure authentication, and payment/email integrations.

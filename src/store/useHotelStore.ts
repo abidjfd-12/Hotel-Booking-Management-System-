@@ -8,6 +8,7 @@ interface HotelState {
   filterFloor: number | 'all'; filterStatus: RoomStatus | 'all'; search: string; toasts: ToastMessage[];
   admin: { name: string; role: string } | null; rolePermissions:Record<string,string[]>;
   addGuest: (input: Omit<Guest,'id'|'vip'|'avatar'>) => Guest | null;
+  createGuestBooking: (guestInput: Omit<Guest,'id'|'vip'|'avatar'>, bookingInput: Omit<Booking,'id'|'reference'|'statusHistory'|'createdAt'|'guestId'>) => Booking | null;
   addRoom: (input: { number: string; floor: number; categoryId: string }) => boolean;
   updateRoomDetails: (id:string, patch:Partial<Pick<Room,'rate'|'capacity'|'notes'|'categoryId'|'weekendRate'|'seasonalRate'|'seasonStart'|'seasonEnd'>>) => boolean; deleteRoom:(id:string)=>boolean; deleteRoomCategory:(id:string)=>boolean; moveBooking:(id:string,roomId:string,checkIn:string,checkOut:string)=>boolean;
   updateGuestProfile: (id:string, patch:Partial<Pick<Guest,'vip'|'blacklisted'|'notes'|'idDocumentName'>>) => boolean;
@@ -15,7 +16,7 @@ interface HotelState {
   createGroupBooking: (inputs:Array<Omit<Booking,'id'|'reference'|'statusHistory'|'createdAt'>>) => Booking[] | null;
   addRoomCategory: (input:Omit<RoomCategory,'id'>) => boolean; blockDates:(roomId:string,startDate:string,endDate:string,reason:string)=>boolean; setMinimumStayNights:(n:number)=>void; updateRolePermissions:(role:string,permissions:string[])=>void; setAdminRole:(role:string)=>void; updateSettings:(patch:Partial<HotelSettings>)=>void; updateRoomCategory: (id:string,patch:Partial<Omit<RoomCategory,'id'>>) => boolean;
   createBooking: (b: Omit<Booking, 'id' | 'reference' | 'statusHistory' | 'createdAt'>) => Booking | null;
-  updateBooking: (id: string, patch: Partial<Booking>) => void; extendStay: (id: string, newCheckOut: string) => void;
+  updateBooking: (id: string, patch: Partial<Booking>) => boolean; extendStay: (id: string, newCheckOut: string) => void;
   changeStatus: (id: string, status: BookingStatus) => boolean; assignRoom: (id: string, roomId: string) => boolean;
   checkIn: (id: string) => boolean; checkOut: (id: string) => boolean; addPayment: (id: string, amount: number, method: PaymentMethod) => boolean;
   blockRoom: (id: string, until: string) => boolean; updateRoomStatus: (id: string, status: RoomStatus) => boolean;
@@ -24,9 +25,18 @@ interface HotelState {
   toast: (t: Omit<ToastMessage, 'id'>) => void; removeToast: (id: string) => void; login: (email: string, password: string) => boolean; logout: () => void;
 }
 
+const STORAGE_KEY = 'stayflow-hotel-state-v1';
+type PersistedHotelState = Pick<HotelState, 'bookings'|'rooms'|'payments'|'guestProfiles'|'roomCategories'|'roomBlocks'|'minimumStayNights'|'hotelSettings'|'rolePermissions'>;
+const readPersistedState = (): Partial<PersistedHotelState> => {
+  if (typeof window === 'undefined') return {};
+  try { const raw = window.localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) as Partial<PersistedHotelState> : {}; }
+  catch { return {}; }
+};
+const savedState = readPersistedState();
+
 export const useHotelStore = create<HotelState>((set, get) => ({
-  bookings: [...seedBookings], rooms: [...seedRooms], payments: [...seedPayments], guestProfiles:[...guests], roomCategories:[...categories], roomBlocks:[], minimumStayNights:1, hotelSettings:{hotelName:'Stayflow Grand Hotel',taxRate:16,checkInTime:'14:00',checkOutTime:'11:00',cancellationPolicy:'Free cancellation up to 48 hours before arrival.',notificationsEnabled:true}, selectedRoomId: null, drawerOpen: false,
-  filterFloor: 'all', filterStatus: 'all', search: '', toasts: [], admin: null, rolePermissions:{'Hotel Administrator':['operations','reservations','availability','checkin','rooms','guests','payments','reports','settings','workflows'],'Super Admin':['operations','reservations','availability','checkin','rooms','guests','payments','reports','settings','workflows'],'Hotel Manager':['operations','reservations','availability','checkin','rooms','guests','payments','reports','settings','workflows'],'Front Desk':['operations','reservations','availability','checkin','guests'],'Cashier':['operations','reservations','payments'],'Housekeeping':['operations','rooms']},
+  bookings: savedState.bookings ?? [...seedBookings], rooms: savedState.rooms ?? [...seedRooms], payments: savedState.payments ?? [...seedPayments], guestProfiles:savedState.guestProfiles ?? [...guests], roomCategories:savedState.roomCategories ?? [...categories], roomBlocks:savedState.roomBlocks ?? [], minimumStayNights:savedState.minimumStayNights ?? 1, hotelSettings:savedState.hotelSettings ?? {hotelName:'Stayflow Grand Hotel',taxRate:16,checkInTime:'14:00',checkOutTime:'11:00',cancellationPolicy:'Free cancellation up to 48 hours before arrival.',notificationsEnabled:true}, selectedRoomId: null, drawerOpen: false,
+  filterFloor: 'all', filterStatus: 'all', search: '', toasts: [], admin: null, rolePermissions:savedState.rolePermissions ?? {'Hotel Administrator':['operations','reservations','availability','checkin','rooms','guests','payments','reports','settings','workflows'],'Super Admin':['operations','reservations','availability','checkin','rooms','guests','payments','reports','settings','workflows'],'Hotel Manager':['operations','reservations','availability','checkin','rooms','guests','payments','reports','settings','workflows'],'Front Desk':['operations','reservations','availability','checkin','guests'],'Cashier':['operations','reservations','payments'],'Housekeeping':['operations','rooms']},
   addGuest: input => {
     const name=input.name.trim(), email=input.email.trim().toLowerCase(), phone=input.phone.trim();
     const existing=get().guestProfiles.find(g=>g.email.toLowerCase()===email||g.phone===phone);
@@ -36,6 +46,26 @@ export const useHotelStore = create<HotelState>((set, get) => ({
     if(existing)return existing;
     const guest:Guest={...input,id:`G-${Date.now()}`,name,email,phone,vip:false,avatar:`https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=e8eee9&color=173f35`};
     set(st=>({guestProfiles:[guest,...st.guestProfiles]}));return guest;
+  },
+  createGuestBooking: (guestInput, bookingInput) => {
+    const name=guestInput.name.trim(), email=guestInput.email.trim().toLowerCase(), phone=guestInput.phone.trim();
+    if(!name||!/^\S+@\S+\.\S+$/.test(email)||phone.replace(/\D/g,'').length<7){get().toast({title:'Guest details need attention',message:'Enter a name, valid email and phone number.',type:'error'});return null;}
+    const existing=get().guestProfiles.find(g=>g.email.toLowerCase()===email||g.phone===phone);
+    if(existing&&(existing.email.toLowerCase()!==email||existing.phone!==phone)){get().toast({title:'Guest details need attention',message:'Email and phone must belong to the same existing guest.',type:'error'});return null;}
+    const guest:Guest=existing??{...guestInput,id:`G-${Date.now()}`,name,email,phone,vip:false,avatar:`https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=e8eee9&color=173f35`};
+    try {
+      if(!['pending','confirmed'].includes(bookingInput.status))throw new Error('New reservations must start as pending or confirmed.');
+      if(bookingInput.checkOut<=bookingInput.checkIn)throw new Error('Check-out must be after check-in.');
+      const nightsCount=Math.round((new Date(bookingInput.checkOut).getTime()-new Date(bookingInput.checkIn).getTime())/86400000);
+      if(nightsCount<get().minimumStayNights)throw new Error(`Minimum stay is ${get().minimumStayNights} night(s).`);
+      const room=get().rooms.find(r=>r.id===bookingInput.roomId);
+      if(!room||room.capacity<bookingInput.adults+bookingInput.children||['maintenance','cleaning'].includes(room.status))throw new Error('Selected room is unavailable or cannot fit this party.');
+      if(get().roomBlocks.some(x=>x.roomId===room.id&&bookingInput.checkIn<x.endDate&&x.startDate<bookingInput.checkOut))throw new Error('Room is blocked for part of these dates.');
+      const booking=hotelService.createBooking({...bookingInput,guestId:guest.id},get().bookings);
+      set(state=>({guestProfiles:existing?state.guestProfiles:[guest,...state.guestProfiles],bookings:[booking,...state.bookings],rooms:state.rooms.map(r=>r.id===room.id?{...r,status:'reserved'}:r)}));
+      get().toast({title:'Reservation created',message:`${booking.reference} is ready.`,type:'success'});
+      return booking;
+    } catch(error) { get().toast({title:'Reservation not created',message:(error as Error).message,type:'error'});return null; }
   },
   addRoom: input => {
     const number = input.number.trim();
@@ -67,17 +97,26 @@ export const useHotelStore = create<HotelState>((set, get) => ({
     catch (e) { get().toast({ title: 'Reservation not created', message: (e as Error).message, type: 'error' }); return null; }
   },
   updateBooking: (id, patch) => {
-    const current = get().bookings.find(b => b.id === id); if (!current) return;
+    const current = get().bookings.find(b => b.id === id); if (!current) return false;
     if (patch.id || patch.reference || patch.status || patch.statusHistory || patch.createdAt || patch.paid !== undefined || patch.total !== undefined || patch.guestId !== undefined) {
-      get().toast({ title: 'Update rejected', message: 'Protected booking fields must use their dedicated actions.', type: 'error' }); return;
+      get().toast({ title: 'Update rejected', message: 'Protected booking fields must use their dedicated actions.', type: 'error' }); return false;
     }
     const next = { ...current, ...patch };
-    if(next.roomId){const target=get().rooms.find(r=>r.id===next.roomId);if(!target||target.capacity<next.adults+next.children||['maintenance','cleaning'].includes(target.status)){get().toast({title:'Room update rejected',message:'Room is missing, not ready or too small.',type:'error'});return;}}
-    if (Math.round((new Date(next.checkOut).getTime()-new Date(next.checkIn).getTime())/86400000)<get().minimumStayNights) { get().toast({title:'Minimum stay not met',message:`Minimum stay is ${get().minimumStayNights} night(s).`,type:'error'}); return; }
-    if (next.roomId && get().roomBlocks.some(b=>b.roomId===next.roomId&&next.checkIn<b.endDate&&b.startDate<next.checkOut)) { get().toast({title:'Room blocked',type:'error'}); return; }
-    if (next.checkOut <= next.checkIn) { get().toast({ title: 'Invalid dates', message: 'Check-out must be after check-in.', type: 'error' }); return; }
-    if (next.roomId && !hotelService.isRoomAvailable(next.roomId, next.checkIn, next.checkOut, id, get().bookings)) { get().toast({ title: 'Room unavailable', message: 'Another reservation overlaps these dates.', type: 'error' }); return; }
+    if(next.roomId){const target=get().rooms.find(r=>r.id===next.roomId);if(!target||target.capacity<next.adults+next.children||['maintenance','cleaning'].includes(target.status)){get().toast({title:'Room update rejected',message:'Room is missing, not ready or too small.',type:'error'});return false;}}
+    if (Math.round((new Date(next.checkOut).getTime()-new Date(next.checkIn).getTime())/86400000)<get().minimumStayNights) { get().toast({title:'Minimum stay not met',message:`Minimum stay is ${get().minimumStayNights} night(s).`,type:'error'}); return false; }
+    if (next.roomId && get().roomBlocks.some(b=>b.roomId===next.roomId&&next.checkIn<b.endDate&&b.startDate<next.checkOut)) { get().toast({title:'Room blocked',type:'error'}); return false; }
+    if (next.checkOut <= next.checkIn) { get().toast({ title: 'Invalid dates', message: 'Check-out must be after check-in.', type: 'error' }); return false; }
+    if (next.roomId && !hotelService.isRoomAvailable(next.roomId, next.checkIn, next.checkOut, id, get().bookings)) { get().toast({ title: 'Room unavailable', message: 'Another reservation overlaps these dates.', type: 'error' }); return false; }
+    const datesChanged=next.checkIn!==current.checkIn||next.checkOut!==current.checkOut;
+    if(datesChanged&&next.roomId){
+      const room=get().rooms.find(r=>r.id===next.roomId);
+      if(!room){get().toast({title:'Price update failed',message:'The assigned room could not be found.',type:'error'});return false;}
+      try { const subtotal=hotelService.calculateTotal(room,next.checkIn,next.checkOut); const tax=Math.round(subtotal*get().hotelSettings.taxRate/100); next.total=Math.max(current.paid,subtotal+tax); }
+      catch(error){get().toast({title:'Price update failed',message:(error as Error).message,type:'error'});return false;}
+    }
     set(s => ({ bookings: s.bookings.map(b => b.id === id ? next : b) }));
+    if(datesChanged)get().toast({title:'Stay dates updated',message:`New total: PKR ${next.total.toLocaleString('en-PK')} · Balance: PKR ${(next.total-next.paid).toLocaleString('en-PK')}`,type:'success'});
+    return true;
   },
   extendStay: (id, newCheckOut) => {
     const b = get().bookings.find(x => x.id === id); if (!b || !b.roomId) return;
@@ -141,4 +180,10 @@ export const useHotelStore = create<HotelState>((set, get) => ({
   login: (email, password) => { if (!/^\S+@\S+\.\S+$/.test(email) || password !== 'stayflow123') return false; set({ admin: { name: 'Alex Morgan', role: 'Hotel Administrator' } }); return true; },
   logout: () => set({ admin: null }),
 }));
+if (typeof window !== 'undefined') {
+  useHotelStore.subscribe(state => {
+    const snapshot:PersistedHotelState={bookings:state.bookings,rooms:state.rooms,payments:state.payments,guestProfiles:state.guestProfiles,roomCategories:state.roomCategories,roomBlocks:state.roomBlocks,minimumStayNights:state.minimumStayNights,hotelSettings:state.hotelSettings,rolePermissions:state.rolePermissions};
+    try { window.localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot)); } catch { /* Browser storage may be disabled or full; keep the current session usable. */ }
+  });
+}
 export const selectCategories = () => useHotelStore.getState().roomCategories; export const selectGuests = () => useHotelStore.getState().guestProfiles;
