@@ -401,13 +401,13 @@ Module middleware is applied after authentication. Role checks on guest self-ser
 
 ### POST /promos
 - **Auth / role:** Bearer; Super Admin or Manager.
-- **Body:** `{ code: string, percent?: number (0–100), amount?: non-negative number, validFrom: YYYY-MM-DD, validTo: YYYY-MM-DD, active?: boolean }`. Exactly one positive discount type must be supplied; validity dates are inclusive. `usageLimit` is optional; when supplied, the promo is rejected after that many successful bookings. `usedCount` is server-managed and is never accepted from clients.
+- **Body:** `{ code: string, percent?: number (0–100), amount?: non-negative number, validFrom: YYYY-MM-DD, validTo: YYYY-MM-DD, active?: boolean, usageLimit?: positive integer }`. Exactly one positive discount type must be supplied; validity dates are inclusive. `usageLimit` is optional; when supplied, the promo is rejected after that many successful bookings. `usedCount` is server-managed and is never accepted from clients.
 - **201 response:** created `PromoCode`.
 - **Errors:** 400 invalid discount/date; 401; 403.
 
 ### PATCH /promos/:id
 - **Auth / role:** Bearer; Super Admin or Manager.
-- **Path:** `id` promo ID. **Body:** partial promo schema; resulting promo must have one valid discount type.
+- **Path:** `id` promo ID. **Body:** partial `{ code?, percent?, amount?, validFrom?, validTo?, active?, usageLimit? }`; resulting promo must have one valid discount type. `usedCount` is server-managed.
 - **200 response:** updated `PromoCode`.
 - **Errors:** 400; 401; 403; 404.
 
@@ -438,7 +438,7 @@ Module middleware is applied after authentication. Role checks on guest self-ser
 ### GET /reports/summary
 - **Auth / role:** Bearer; Super Admin, Manager, Accountant (`reports:read`).
 - **Query:** `from: YYYY-MM-DD`, `to: YYYY-MM-DD` (inclusive, from must not exceed to).
-- **200 response:** `{ bookings, revenue, adr, revpar, occupancy, roomNights, availableNights, cancellations, noShows, bookingSources: Record<string,number>, paymentMethods: Record<string,number>, paymentsByType: Record<string,number> }`. Payment revenue is net of refund ledger entries in the selected payment-date window.
+- **200 response:** `{ bookings, revenue, roomRevenue, adr, revpar, occupancy, roomNights, availableNights, cancellations, noShows, bookingSources: Record<string,number>, paymentMethods: Record<string,number>, paymentsByType: Record<string,number> }`. `revenue` is net payment-ledger cash flow in the selected payment-date window. `roomRevenue` excludes extras/discounts and is prorated over overlapping stay nights; ADR and RevPAR use roomRevenue.
 - **Errors:** 400; 401; 403.
 
 ### GET /reports/export.csv
@@ -499,7 +499,7 @@ Module middleware is applied after authentication. Role checks on guest self-ser
 
 - Only Ready rooms can be newly booked; Pending, Confirmed and Checked-in reservations block overlapping dates using half-open stay intervals (`checkIn < other.checkOut && checkOut > other.checkIn`).
 - Base nightly rate is overridden by an applicable seasonal rule, then weekend rule, then category base rate. Configured extra-person and extra-bed charges are calculated per night; taxable subtotal is reduced by discount before tax.
-- A valid active promo must be within its inclusive validity dates and have exactly one supported discount type. Discount is capped at subtotal.
+- A valid active promo must be within its inclusive validity dates, have exactly one supported discount type, and have remaining usage capacity. Its `usedCount` increments only when booking creation succeeds. Discount is capped at subtotal.
 - Allowed status flow: Pending → Confirmed → Checked-in → Checked-out; Pending/Confirmed may also become Cancelled or No-show. Dedicated check-in/check-out operations apply room and invoice effects.
 - Every booking status transition records actor and timestamp. Cancellation policy applies the configured charge and records any excess refund.
 - A check-out creates one invoice snapshot; repeated invoice reads return that invoice. Payments/refunds update the paid/balance figures on existing invoices.
