@@ -20,6 +20,6 @@ describe("HTTP API end-to-end hotel stay workflow",()=>{
   const checkout=await call("/api/bookings/"+bookingId+"/check-out","POST",{});expect(checkout.status).toBe(200);expect(checkout.data.bookingId).toBe(bookingId);expect(checkout.data.balance).toBe(checkout.data.total-1000);
   const invoice=await call("/api/bookings/"+bookingId+"/invoice");expect(invoice.status).toBe(200);expect(invoice.data.id).toBe(checkout.data.id);
   const cleaning=await call("/api/rooms/room-40/housekeeping","PATCH",{status:"Ready"});expect(cleaning.status).toBe(200);expect(cleaning.data.status).toBe("Ready");
-  const rooms=await call("/api/rooms");expect(rooms.status).toBe(200);expect(rooms.data.data.find((x:any)=>x.id==="room-40").status).toBe("Ready");
+  const rooms=await call("/api/rooms?limit=100");expect(rooms.status).toBe(200);expect(rooms.data.data.find((x:any)=>x.id==="room-40").status).toBe("Ready");
  });
 });
