@@ -147,7 +147,7 @@ test('operations canvas moves a confirmed reservation by drag and drop', async (
   await page.getByLabel('Email address').fill(adminCredentials.email);
   await page.getByLabel('Password').fill(adminCredentials.password);
   await page.getByRole('button', { name: /enter workspace/i }).click();
-  await expect(page).toHaveURL(/\\/admin$/);
+  await expect(page).toHaveURL(/\/admin$/);
   const sourceRoom = page.getByRole('button', { name: /135/ });
   const targetRoom = page.getByRole('button', { name: /136/ });
   await expect(sourceRoom).toBeVisible();
