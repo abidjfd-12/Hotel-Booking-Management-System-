@@ -485,6 +485,18 @@ Module middleware is applied after authentication. Role checks on guest self-ser
 - **201 response:** created `Booking`.
 - **Errors:** 400; 401; 403 blacklisted guest; 404 room/profile; 409 overlap/unavailable room.
 
+### PATCH /guest/bookings/:id
+- **Auth / role:** Bearer; Guest only; booking ownership is checked against the authenticated guest profile.
+- **Body:** At least one of `checkIn`, `checkOut`, `adults`, or `children`; strict schema rejects room reassignment and unknown fields. Only Pending or Confirmed stays can be modified. The server rechecks availability, capacity and price.
+- **200 response:** updated `Booking`.
+- **Errors:** 400; 401; 403 booking belongs to another guest; 404; 409 dates/room conflict or booking is no longer modifiable.
+
+### POST /guest/bookings/:id/cancel
+- **Auth / role:** Bearer; Guest only; booking ownership is checked against the authenticated guest profile.
+- **Body:** `{ reason: string }` (3–500 characters). Cancellation charges/refunds are calculated by the server policy; clients cannot supply a charge.
+- **200 response:** cancelled `Booking` including the cancellation charge.
+- **Errors:** 400; 401; 403 booking belongs to another guest; 404; 409 invalid status transition.
+
 ## Liveness and interactive API docs
 
 ### GET /health
@@ -506,4 +518,4 @@ Module middleware is applied after authentication. Role checks on guest self-ser
 - Check-out changes rooms to Cleaning; housekeeping can later mark them Ready. Walk-in registration creates Pending → Confirmed → Checked-in history and occupies the selected room atomically.
 - Unpaid Pending bookings are auto-cancelled by a one-minute scheduled job after the configured TTL. Seeded bookings are Confirmed and are not auto-cancelled.
 - The seed dataset defaults to exactly 4 categories, 40 rooms, 12 guests, 8 bookings and 8 payments, with PKR currency. `SEED_DEMO=false` disables demo records and the demo administrator; in production, provide `ADMIN_EMAIL` and `ADMIN_PASSWORD` to bootstrap the first Super Admin. The standalone `npm run seed` command validates and reports the in-memory seed; the running API initializes its own in-memory state at startup. Demo admin is `admin@stayflow.test` / `ChangeMe123!`; change this before any shared environment.
-- Prompt 1 uses a process-local in-memory repository. Data resets on restart; multiple instances do not share state. Document fields are metadata only; payment/refund entries are accounting records, not real gateway transactions; notifications are queued only. No persistent database or paid provider is integrated in this phase.
+- When `DATABASE_URL` is configured, the API uses `PostgresHotelRepository` with a PostgreSQL JSONB state row and row-locked transactions, so committed hotel records survive API restarts and concurrent API processes serialize writes. Production startup rejects a missing `DATABASE_URL`; local development may omit it and use the process-local memory adapter. Configure managed PostgreSQL backups and TLS. Document fields are metadata only; payment/refund entries are accounting records, not real gateway transactions; notifications are queued only. No payment gateway, email/SMS provider, or binary document storage is connected.
