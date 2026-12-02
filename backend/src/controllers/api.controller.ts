@@ -13,7 +13,7 @@ export class ApiController{
  status=async(req:Request,res:Response)=>res.json(await this.svc.changeStatus(req.params.id,z.object({status:z.enum(["Confirmed","Checked-in","Checked-out","Cancelled","No-show"]),note:z.string().optional()}).parse(req.body).status,req.user!.id,req.body.note));
  payment=async(req:Request,res:Response)=>res.status(201).json(await this.svc.addPayment(req.params.id,z.object({amount:money,type:z.enum(["advance","partial","full","deposit","refund"]),method:z.enum(["cash","card","bank","jazzcash","easypaisa"])}).parse(req.body),req.user!.id));
  extra=async(req:Request,res:Response)=>res.json(await this.svc.addExtra(req.params.id,z.object({serviceId:z.string(),quantity:z.number().int().positive()}).parse(req.body).serviceId,req.body.quantity,req.user!.id));
- checkOut=async(req:Request,res:Response)=>res.json(await this.svc.checkOut(req.params.id,req.user!.id));
+ checkIn=async(req:Request,res:Response)=>res.json(await this.svc.checkIn(req.params.id,req.user!.id,req.body?.earlyCheckIn===true));\n checkOut=async(req:Request,res:Response)=>res.json(await this.svc.checkOut(req.params.id,req.user!.id,req.body?.lateCheckout===true));
  dashboard=async(_req:Request,res:Response)=>res.json(await this.svc.dashboard());
  housekeeping=async(req:Request,res:Response)=>res.json(await this.svc.housekeeping(req.params.id,z.object({status:z.enum(["Ready","Cleaning","Maintenance"])}).parse(req.body).status,req.user!.id));
  settings=async(req:Request,res:Response)=>res.json(await this.svc.settings(req.body,req.user!.id));
