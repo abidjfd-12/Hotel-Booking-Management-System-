@@ -15,7 +15,7 @@ export const useBookingsQuery=(filters:{search?:string;status?:string;page?:numb
 export const useGuestsQuery=(filters:{search?:string;page?:number;limit?:number}={},enabled=true)=>useQuery({queryKey:[...hotelKeys.guests,filters],queryFn:({signal})=>hotelApi.guests(filters,signal),enabled});
 export const usePaymentsQuery=(filters:{search?:string;page?:number;limit?:number}={},enabled=true)=>useQuery({queryKey:[...hotelKeys.payments,filters],queryFn:({signal})=>hotelApi.payments(filters,signal),enabled});
 export const useDashboardQuery=()=>useQuery({queryKey:hotelKeys.dashboard,queryFn:({signal})=>hotelApi.dashboard(signal),refetchInterval:15000});
-export const useSettingsQuery=()=>useQuery({queryKey:hotelKeys.settings,queryFn:({signal})=>hotelApi.settings(signal)});
+export const useSettingsQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.settings,queryFn:({signal})=>hotelApi.settings(signal),enabled});
 export const useNotificationsQuery=()=>useQuery({queryKey:hotelKeys.notifications,queryFn:({signal})=>hotelApi.notifications(signal),refetchInterval:30000});
 export const useGuestBookingsQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.guestBookings,queryFn:({signal})=>hotelApi.guestBookings(signal),enabled,refetchInterval:30000});
 export const useGuestProfileQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.guestProfile,queryFn:({signal})=>hotelApi.guestProfile(signal),enabled});
@@ -41,7 +41,7 @@ export function useMoveBookingMutation(){
  const qc=useQueryClient();
  return useMutation<ApiBooking,Error,{id:string;roomIds:string[];checkIn?:string;checkOut?:string},{snapshots:Array<[QueryKey,Page<ApiBooking>|undefined]>}>({
   mutationFn:({id,roomIds,checkIn,checkOut}:{id:string;roomIds:string[];checkIn?:string;checkOut?:string})=>hotelApi.updateBooking(id,{roomIds,checkIn,checkOut}),
-  onMutate:async({id,roomIds,checkIn,checkOut})=>{await qc.cancelQueries({queryKey:hotelKeys.bookings});const snapshots=qc.getQueriesData<{data:ApiBooking[]}>({queryKey:hotelKeys.bookings});snapshots.forEach(([key,data])=>{if(data)qc.setQueryData(key,{...data,data:data.data.map(b=>b.id===id?{...b,roomIds,checkIn:checkIn??b.checkIn,checkOut:checkOut??b.checkOut}:b)})});return{snapshots}},
+  onMutate:async({id,roomIds,checkIn,checkOut})=>{await qc.cancelQueries({queryKey:hotelKeys.bookings});const snapshots=qc.getQueriesData<Page<ApiBooking>>({queryKey:hotelKeys.bookings});snapshots.forEach(([key,data])=>{if(data)qc.setQueryData(key,{...data,data:data.data.map(b=>b.id===id?{...b,roomIds,checkIn:checkIn??b.checkIn,checkOut:checkOut??b.checkOut}:b)})});return{snapshots}},
   onError:(_e,_v,ctx)=>ctx?.snapshots.forEach(([key,data])=>qc.setQueryData(key,data)),
   onSettled:()=>invalidateHotel(qc),
  });
