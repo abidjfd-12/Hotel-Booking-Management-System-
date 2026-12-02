@@ -27,5 +27,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: TypeScript production build
         run: npm run build
+      - name: Seed initialization smoke test
+        run: npm run seed
       - name: Business and permission tests
         run: npm test
