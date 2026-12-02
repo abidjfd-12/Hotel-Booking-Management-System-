@@ -62,7 +62,7 @@ test('admin creates a real walk-in stay from the front desk screen', async ({ pa
   await page.getByLabel('Email address').fill(adminCredentials.email);
   await page.getByLabel('Password').fill(adminCredentials.password);
   await page.getByRole('button', { name: /enter workspace/i }).click();
-  await expect(page).toHaveURL(/\\/admin$/);
+  await expect(page).toHaveURL(/\/admin$/);
   await page.getByRole('link', { name: 'Front desk' }).click();
   await expect(page.getByText('Check-in & check-out')).toBeVisible();
   await page.getByRole('button', { name: /walk-in guest/i }).click();
