@@ -12,6 +12,7 @@ export interface ApiBooking {
 export interface ApiRoom { id:string; number:string; floor:number; categoryId:string; status:'Ready'|'Occupied'|'Cleaning'|'Maintenance'|'Blocked'; capacity:number; notes?:string }
 export interface ApiCategory { id:string; name:string; description:string; baseRate:number; capacity:number; amenities:string[] }
 export interface ApiGuest { id:string; name:string; email:string; phone:string; country?:string; vip:boolean; blacklisted:boolean; notes?:string; documents:string[]; createdAt:string }
+export interface ApiRoomBlock { id:string; roomId:string; startDate:string; endDate:string; reason:string; createdAt:string; createdBy:string }
 export interface ApiPayment { id:string; bookingId:string; amount:number; type:string; method:'cash'|'card'|'bank'|'jazzcash'|'easypaisa'; status:string; reference:string; createdAt:string }
 
 const qs = (v:Record<string,string|number|undefined>) => new URLSearchParams(Object.entries(v).filter(([,x])=>x!==undefined).map(([k,x])=>[k,String(x)])).toString();
@@ -20,6 +21,9 @@ export const hotelApi = {
   availability:(v:{checkIn:string;checkOut:string;guests?:number;categoryId?:string},signal?:AbortSignal)=>api<{data:(ApiRoom&{category:ApiCategory})[]}>(`/availability?${qs(v)}`,{signal}),
   availabilityCalendar:(v:{from:string;to:string;guests?:number;categoryId?:string},signal?:AbortSignal)=>api<{data:{date:string;rooms:ApiRoom[]}[]}>(`/availability/calendar?${qs(v)}`,{signal}),
   categories:(signal?:AbortSignal)=>api<Page<ApiCategory>>('/room-categories',{signal}),
+  roomBlocks:(signal?:AbortSignal)=>api<{data:ApiRoomBlock[]}>('/room-blocks',{signal}),
+  createRoomBlock:(body:{roomId:string;startDate:string;endDate:string;reason:string})=>api<ApiRoomBlock>('/room-blocks',{method:'POST',body:JSON.stringify(body),retry:false}),
+  deleteRoomBlock:(id:string)=>api<void>(`/room-blocks/${idPath(id)}`,{method:'DELETE',retry:false}),
   rooms:(signal?:AbortSignal)=>api<Page<ApiRoom>>('/rooms',{signal}),
   bookings:(v:{search?:string;status?:string;page?:number;limit?:number}={},signal?:AbortSignal)=>api<Page<ApiBooking>>(`/bookings?${qs(v)}`,{signal}),
   guests:(v:{search?:string;page?:number;limit?:number}={},signal?:AbortSignal)=>api<Page<ApiGuest>>(`/guests?${qs(v)}`,{signal}),
