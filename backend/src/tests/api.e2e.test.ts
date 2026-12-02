@@ -39,6 +39,13 @@ describe("HTTP API end-to-end hotel stay workflow",()=>{
   const logout=await call("/api/auth/logout","POST",undefined,guestToken);expect(logout.status).toBe(204);const afterLogout=await call("/api/guest/profile","GET",undefined,guestToken);expect(afterLogout.status).toBe(401);const refreshAfterLogout=await call("/api/auth/refresh","POST",{refreshToken:signup.data.refreshToken},"");expect(refreshAfterLogout.status).toBe(401);
  });
 
+ it("blocks unavailable room dates and restores availability when the block is removed",async()=>{
+  const blocked=await call("/api/room-blocks","POST",{roomId:"room-40",startDate:"2027-06-25",endDate:"2027-06-27",reason:"Planned maintenance"});expect(blocked.status).toBe(201);
+  const availability=await call("/api/availability?checkIn=2027-06-25&checkOut=2027-06-26&guests=2","GET",undefined,"");expect(availability.status).toBe(200);expect(availability.data.data.some((room:any)=>room.id==="room-40")).toBe(false);
+  const booking=await call("/api/bookings","POST",{guestId:"guest-9",roomId:"room-40",checkIn:"2027-06-25",checkOut:"2027-06-26",adults:2});expect(booking.status).toBe(409);
+  const removed=await call("/api/room-blocks/"+blocked.data.id,"DELETE");expect(removed.status).toBe(204);
+  const availableAgain=await call("/api/availability?checkIn=2027-06-25&checkOut=2027-06-26&guests=2","GET",undefined,"");expect(availableAgain.data.data.some((room:any)=>room.id==="room-40")).toBe(true);
+ });
  it("returns structured validation and not-found errors over HTTP",async()=>{const malformed=await fetch(base+"/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:"{"});expect(malformed.status).toBe(400);const bad=await call("/api/bookings","POST",{guestId:"guest-9",roomId:"room-38",checkIn:"2027-06-20",checkOut:"2027-06-19"});expect(bad.status).toBe(400);const missing=await call("/api/route-that-does-not-exist");expect(missing.status).toBe(404);expect(missing.data.error).toBe("Route not found")});
 
 });
