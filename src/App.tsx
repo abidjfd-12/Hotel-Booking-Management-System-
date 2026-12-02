@@ -14,7 +14,7 @@ const roleAccess:Record<string,string[]>={'Super Admin':['operations','reservati
 function RequirePermission({permission,children}:{permission:string;children:React.ReactNode}) { const admin=useHotelStore(s=>s.admin); return (roleAccess[admin?.role||'']||[]).includes(permission)?<>{children}</>:<Navigate to="/admin" replace/>; }
 function Guard() {
   const admin = useHotelStore(s => s.admin);
-  return admin ? <AdminShell /> : <Navigate to="/admin/login" replace />;
+  return admin && roleAccess[admin.role] ? <AdminShell /> : <Navigate to={admin?.role==='Guest'?'/guest/stays':'/admin/login'} replace />;
 }
 export default function App() {
   return <QueryClientProvider client={queryClient}><BrowserRouter><Routes>
