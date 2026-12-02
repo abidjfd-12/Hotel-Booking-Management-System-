@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Printer, Users, Wallet, FileText, ShieldCheck, CalendarClock, Trash2 } from 'lucide-react';
 import { useHotelStore } from '../store/useHotelStore';
@@ -29,6 +29,7 @@ export function AdvancedWorkflowsPage(){
  const [categoryForm,setCategoryForm]=useState({name:'',description:'',baseRate:'15000',capacity:'2',amenities:'Wi-Fi, Air conditioning, TV'});
  const [pricingForm,setPricingForm]=useState({categoryId:cats[0]?.id||'',kind:'weekend' as 'weekend'|'seasonal'|'extra-person'|'extra-bed',amount:'10000',dayOfWeek:'6',startDate:'',endDate:''});
  const [guestId,setGuestId]=useState(guests[0]?.id||''),[guestNotes,setGuestNotes]=useState(''),[fileName,setFileName]=useState(''),[filePreview,setFilePreview]=useState('');
+ useEffect(()=>{if(!group.guestId&&guests[0])setGroup(v=>({...v,guestId:guests[0].id}));if(!guestId&&guests[0]){setGuestId(guests[0].id);setGuestNotes(guests[0].notes||'');}if(!pricingForm.categoryId&&cats[0])setPricingForm(v=>({...v,categoryId:cats[0].id}));},[guests,cats,group.guestId,guestId,pricingForm.categoryId]);
  const selectedBooking=bookings.find(b=>b.id===cancelForm.bookingId),selectedPayment=payments.find(p=>p.id===refundForm.paymentId),selectedGuest=guests.find(g=>g.id===guestId);
  const tabs=[['groups','Group bookings'],['cancellations','Cancellations'],['rooms','Room pricing'],['guests','Guest profiles'],['finance','Refunds & invoices']] as const;
  const availabilityQuery=useQuery({queryKey:['groupAvailability',group.checkIn,group.checkOut,Number(group.adults)],queryFn:()=>hotelApi.availability({checkIn:group.checkIn,checkOut:group.checkOut,guests:Number(group.adults)}),enabled:tab==='groups'&&group.checkOut>group.checkIn});
