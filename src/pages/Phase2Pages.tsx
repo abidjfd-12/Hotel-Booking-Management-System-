@@ -6,7 +6,7 @@ import { useHotelStore, selectGuests } from '../store/useHotelStore';
 import { hotelService } from '../services/hotelService';
 import type { Booking, BookingStatus, PaymentMethod, RoomStatus } from '../types';
 import { money, shortDate } from '../lib/utils';import {hotelApi} from '../services/hotelApi';
-import { Badge, Button, EmptyState, Input, Select } from '../components/ui';import {useCreateBookingMutation,useMoveBookingMutation,useBookingActionMutation,useWalkInMutation,useCollectPaymentMutation,useReportQuery,useUpdateSettingsMutation,useNotificationsQuery,useCreateRoomBlockMutation,useDeleteRoomBlockMutation} from '../services/queries';
+import { Badge, Button, EmptyState, Input, Select } from '../components/ui';import {useCreateBookingMutation,useMoveBookingMutation,useBookingActionMutation,useWalkInMutation,useCollectPaymentMutation,useReportQuery,useUpdateSettingsMutation,useNotificationsQuery,useCreateRoomBlockMutation,useDeleteRoomBlockMutation,useHousekeepingMutation,useCreateRoomMutation} from '../services/queries';
 
 const today = () => new Date().toISOString().slice(0,10);
 const PageHead = ({kicker,title,description,action}:{kicker:string;title:string;description:string;action?:React.ReactNode}) => <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-[10px] font-bold uppercase tracking-[.2em] text-forest-700">{kicker}</p><h1 className="font-display text-3xl sm:text-4xl">{title}</h1><p className="mt-2 text-sm text-muted">{description}</p></div>{action}</div>;
