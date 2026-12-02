@@ -1,0 +1,3 @@
+import type {Request,Response,NextFunction} from "express";import {ZodError} from "zod";import {AppError} from "../utils/errors.js";
+export function asyncHandler(fn:(req:Request,res:Response,next:NextFunction)=>Promise<unknown>){return(req:Request,res:Response,next:NextFunction)=>Promise.resolve(fn(req,res,next)).catch(next)}
+export function errorHandler(err:unknown,_req:Request,res:Response,_next:NextFunction){if(err instanceof ZodError)return res.status(400).json({error:"Validation failed",issues:err.issues});const e=err instanceof AppError?err:new AppError(500,"Internal server error");if(!(err instanceof AppError))console.error(err);return res.status(e.status).json({error:e.message,code:e.code})}
