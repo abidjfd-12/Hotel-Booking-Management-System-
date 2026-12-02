@@ -131,17 +131,11 @@ The Zustand store hydrates from browser local storage and saves operational chan
 - Operational demo state persists in this browser's local storage only; clearing browser storage removes it, and it is not shared across devices.
 - Email, SMS, WhatsApp, and OTA integrations are not connected.
 
-## Expected backend API surface for a later implementation
+## Backend API (Prompt 1)
 
-- `POST/GET/PATCH /api/rooms`, `GET /api/room-categories`
-- `POST/GET/PATCH /api/bookings`, `POST /api/bookings/:id/cancel`, `POST /api/bookings/:id/check-in`, `POST /api/bookings/:id/check-out`
-- `POST /api/bookings/group`, `POST /api/bookings/:id/assign-room`, `POST /api/bookings/:id/extend`
-- `GET/POST /api/room-blocks`, `GET /api/availability`
-- `GET/POST/PATCH /api/guests`, `POST /api/guests/:id/documents`
-- `GET/POST /api/payments`, `POST /api/payments/:id/refunds`
-- `GET /api/reports/*`, `GET/PATCH /api/settings`, `GET/PATCH /api/roles`
+A standalone Express + TypeScript backend now lives in [`/backend`](./backend/README.md). It includes JWT authentication, role/permission middleware, Zod request validation, Swagger UI, a repository-backed in-memory adapter, hotel booking workflows, seed data, tests and the full [API reference](./backend/API.md). Start it with `cd backend && npm install`, copy `.env.example` to `.env`, then run `npm run dev`. The API docs are served at `http://localhost:4000/api/docs`.
 
-The API list is a proposed contract, not an existing server.
+The current adapter is process-local memory and resets on server restart. It is not yet a persistent production database; Prompt 3 is reserved for the database adapter. Payment and notification providers are not connected.
 
 ## Phase 3 — Guest experience
 
