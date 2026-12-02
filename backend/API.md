@@ -68,3 +68,8 @@ The current adapter is intentionally in-memory: data resets when the Node proces
 - `POST /bookings/:id/cancel` — cancellation status transition; configured notice window and cancellation percentage determine charge and automatic ledger refund.
 
 The Swagger document is served at `/api/docs`; this API reference is the complete human-readable route contract for the current prompt.
+
+## Guest self-service
+- `GET /guest/bookings` — authenticated Guest role only; returns bookings belonging to the guest profile embedded in the signed access token.
+- `POST /guest/bookings` — authenticated Guest role only; body: `{roomId? ,roomIds?,checkIn,checkOut,adults,children,source?,promoCode?}`; server derives guestId from JWT and ignores any client-supplied guest identity.
+- `GET /availability/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD&guests=2&categoryId=...` — returns each date's available room inventory; range limited to 32 calendar dates.
