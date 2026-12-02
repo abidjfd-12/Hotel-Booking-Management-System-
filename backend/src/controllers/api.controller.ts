@@ -19,7 +19,7 @@ export class ApiController{
  housekeeping=async(req:Request,res:Response)=>res.json(await this.svc.housekeeping(String(req.params.id),z.object({status:z.enum(["Ready","Cleaning","Maintenance"])}).parse(req.body).status,req.user!.id));
  settings=async(req:Request,res:Response)=>{const q=z.object({currency:z.string().regex(/^[A-Z]{3}$/).optional(),taxRate:z.number().min(0).max(1).optional(),checkInTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),checkOutTime:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),cancellationHours:z.number().int().nonnegative().optional(),cancellationPercent:z.number().min(0).max(100).optional(),pendingTtlMinutes:z.number().int().positive().optional(),earlyCheckInFee:z.number().nonnegative().optional(),lateCheckoutFee:z.number().nonnegative().optional()}).strict().parse(req.body);res.json(await this.svc.settings(q,req.user!.id))};
  report=async(req:Request,res:Response)=>{const q=z.object({from:date,to:date}).parse(req.query);if(q.from>q.to)throw badRequest("from must be before to");res.json(await this.svc.report(q.from,q.to))};
- csv=async(req:Request,res:Response)=>{const q=z.object({from:date,to:date}).parse(req.query);if(q.from>q.to)throw badRequest("from must be before to");const s=await this.svc.rawState(),rows=s.bookings.filter(b=>b.checkIn<=q.to&&b.checkOut>q.from);const esc=(v:unknown)=>'"'+String(v??"").replaceAll('"','""')+'"';const csv=["reference,guest,status,checkIn,checkOut,total,paid,balance",...rows.map(b=>[b.reference,s.guests.find(g=>g.id===b.guestId)?.name,b.status,b.checkIn,b.checkOut,b.total,b.paid,b.total-b.paid].map(esc).join(","))].join(String.fromCharCode(10));res.type("text/csv").attachment("stayflow-report.csv").send(csv)};
+ csv=async(req:Request,res:Response)=>{const q=z.object({from:date,to:date}).parse(req.query);if(q.from>q.to)throw badRequest("from must be before to");const rows=await this.svc.exportBookings(q.from,q.to);const esc=(v:unknown)=>'"'+String(v??"").replaceAll('"','""')+'"';const csv=["reference,guest,status,checkIn,checkOut,total,paid,balance",...rows.map(b=>[b.reference,b.guest,b.status,b.checkIn,b.checkOut,b.total,b.paid,b.balance].map(esc).join(","))].join(String.fromCharCode(10));res.type("text/csv").attachment("stayflow-report.csv").send(csv)};
  invoice=async(req:Request,res:Response)=>res.json(await this.svc.createInvoice(String(req.params.id)));
 
  updateBooking=async(req:Request,res:Response)=>res.json(await this.svc.updateBooking(String(req.params.id),z.object({roomIds:z.array(z.string()).min(1).optional(),checkIn:date.optional(),checkOut:date.optional(),adults:z.number().int().positive().optional(),children:z.number().int().nonnegative().optional(),extraBeds:z.number().int().nonnegative().optional()}).parse(req.body),req.user!.id));
@@ -53,11 +53,13 @@ export class ApiController{
 
 
  staffGuestDocument=async(req:Request,res:Response)=>{const q=z.object({document:z.string().min(1).max(500)}).parse(req.body);res.status(201).json(await this.svc.addGuestDocument(String(req.params.id),q.document,req.user!.id))};
- guestInvoices=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new AppError(403,"Guest profile required");const s=await this.svc.rawState(),ids=new Set(s.bookings.filter(b=>b.guestId===req.user!.guestId).map(b=>b.id));res.json({data:s.invoices.filter(x=>ids.has(x.bookingId))})};
+ guestInvoices=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new AppError(403,"Guest profile required");res.json({data:await this.svc.guestInvoices(req.user.guestId)})};
 
 
  paymentReceipt=async(req:Request,res:Response)=>res.json(await this.svc.paymentReceipt(String(req.params.id)));
  guestPaymentReceipt=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new AppError(403,"Guest profile required");res.json(await this.svc.paymentReceipt(String(req.params.id),req.user.guestId))};
  updateNotification=async(req:Request,res:Response)=>{const q=z.object({status:z.enum(["sent","failed"])}).parse(req.body);res.json(await this.svc.updateNotificationStatus(String(req.params.id),q.status,req.user!.id))};
+
+ getSettings=async(_req:Request,res:Response)=>res.json(await this.svc.getSettings());
 
 }
