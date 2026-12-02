@@ -66,6 +66,7 @@ for (const [path, item] of Object.entries(openapi.paths as Record<string, Record
   const publicRoute=path.startsWith("/availability")||["/auth/signup","/auth/login","/auth/refresh"].includes(path);
   let requiredRoles:string[]=["Super Admin","Manager"];
   if(publicRoute)requiredRoles=[];
+  else if(path==="/auth/logout")requiredRoles=["Super Admin","Manager","Receptionist","Accountant","Guest"];
   else if(path.startsWith("/guest/"))requiredRoles=["Guest"];
   else if(path==="/staff")requiredRoles=["Super Admin"];
   else if(path.startsWith("/payments")||path.includes("/payments")||path.startsWith("/invoices")||path.includes("/invoice"))requiredRoles=["Super Admin","Manager","Accountant"];
