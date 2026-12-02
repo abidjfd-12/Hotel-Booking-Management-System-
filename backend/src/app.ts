@@ -8,7 +8,7 @@ export const openapi={openapi:"3.0.3",info:{title:"STAYFLOW Hotel Management API
 "/auth/logout":{post:{summary:"Revoke refresh token"}},
 "/availability":{get:{security:[],summary:"Search available rooms"}},
 "/availability/calendar":{get:{security:[],summary:"Availability calendar"}},
-"/guest/bookings":{get:{summary:"List the authenticated guest's bookings"},post:{summary:"Create booking for authenticated guest"}},
+"/guest/bookings":{get:{summary:"List the authenticated guest's bookings"},post:{summary:"Create booking for authenticated guest"}},"/guest/bookings/{id}":{patch:{summary:"Modify dates and guest count on own pending or confirmed booking"}},"/guest/bookings/{id}/cancel":{post:{summary:"Cancel own booking using the hotel cancellation policy"}},
 "/guest/profile":{get:{summary:"Get own guest profile"},patch:{summary:"Update own guest profile"}},
 "/guest/payments":{get:{summary:"List own guest payments"}},
 "/guest/payments/{id}/receipt":{get:{summary:"Get own payment receipt"}},
