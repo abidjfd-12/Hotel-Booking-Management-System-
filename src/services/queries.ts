@@ -19,7 +19,7 @@ export const useGuestsQuery=(filters:{search?:string;page?:number;limit?:number}
 export const usePaymentsQuery=(filters:{search?:string;page?:number;limit?:number}={},enabled=true)=>useQuery({queryKey:[...hotelKeys.payments,filters],queryFn:({signal})=>hotelApi.payments(filters,signal),enabled});
 export const useDashboardQuery=()=>useQuery({queryKey:hotelKeys.dashboard,queryFn:({signal})=>hotelApi.dashboard(signal),refetchInterval:15000});
 export const useSettingsQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.settings,queryFn:({signal})=>hotelApi.settings(signal),enabled});
-export const useNotificationsQuery=()=>useQuery({queryKey:hotelKeys.notifications,queryFn:({signal})=>hotelApi.notifications(signal),refetchInterval:30000});
+export const useNotificationsQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.notifications,queryFn:({signal})=>hotelApi.notifications(signal),refetchInterval:30000,enabled});
 export const useGuestBookingsQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.guestBookings,queryFn:({signal})=>hotelApi.guestBookings(signal),enabled,refetchInterval:30000});
 export const useGuestProfileQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.guestProfile,queryFn:({signal})=>hotelApi.guestProfile(signal),enabled});
 export const useGuestInvoicesQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.guestInvoices,queryFn:({signal})=>hotelApi.guestInvoices(signal),enabled});
