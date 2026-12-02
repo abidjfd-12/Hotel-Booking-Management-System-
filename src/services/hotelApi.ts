@@ -31,6 +31,7 @@ export const hotelApi = {
   updateBooking:(id:string,body:Partial<Pick<ApiBooking,'checkIn'|'checkOut'|'adults'|'children'>>&{roomIds?:string[]})=>api<ApiBooking>(`/bookings/${idPath(id)}`,{method:'PATCH',body:JSON.stringify(body),retry:false}),
   confirm:(id:string)=>api<ApiBooking>(`/bookings/${idPath(id)}/confirm`,{method:'POST',retry:false}),
   cancel:(id:string,reason:string)=>api<ApiBooking>(`/bookings/${idPath(id)}/cancel`,{method:'POST',body:JSON.stringify({reason}),retry:false}),
+  setBookingStatus:(id:string,status:'Confirmed'|'Cancelled'|'No-show',note?:string)=>api<ApiBooking>(`/bookings/${idPath(id)}/status`,{method:'PATCH',body:JSON.stringify({status,note}),retry:false}),
   checkIn:(id:string,earlyCheckIn=false)=>api<ApiBooking>(`/bookings/${idPath(id)}/check-in`,{method:'POST',body:JSON.stringify({earlyCheckIn}),retry:false}),
   checkOut:(id:string,lateCheckout=false)=>api<Record<string,unknown>>(`/bookings/${idPath(id)}/check-out`,{method:'POST',body:JSON.stringify({lateCheckout}),retry:false}),
   walkIn:(body:{guestId:string;roomId:string;checkIn:string;checkOut:string;adults:number;children?:number;earlyCheckIn?:boolean})=>api<ApiBooking>('/check-in/walk-in',{method:'POST',body:JSON.stringify(body),retry:false}),
