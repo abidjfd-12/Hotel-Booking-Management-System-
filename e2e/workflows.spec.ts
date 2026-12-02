@@ -66,8 +66,10 @@ test('admin creates a real walk-in stay from the front desk screen', async ({ pa
   await page.getByRole('link', { name: 'Front desk' }).click();
   await expect(page.getByText('Check-in & check-out')).toBeVisible();
   await page.getByRole('button', { name: /walk-in guest/i }).click();
-  await page.getByLabel('Guest').selectOption({ label: /Ayesha Khan/ });
-  await page.getByLabel('Room').selectOption({ label: /140/ });
+  await expect(page.getByLabel('Guest').locator('option[value="guest-1"]')).toBeAttached();
+  await page.getByLabel('Guest').selectOption('guest-1');
+  await expect(page.getByLabel('Room').locator('option[value="room-40"]')).toBeAttached();
+  await page.getByLabel('Room').selectOption('room-40');
   await page.getByLabel('Check-in').fill('2027-07-01');
   await page.getByLabel('Check-out').fill('2027-07-02');
   await page.getByLabel('Adults').fill('1');
