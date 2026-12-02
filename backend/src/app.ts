@@ -1,7 +1,7 @@
 import express from "express";import bcrypt from "bcryptjs";import cors from "cors";import helmet from "helmet";import morgan from "morgan";import rateLimit from "express-rate-limit";import swaggerUi from "swagger-ui-express";import {env} from "./config/env.js";import {InMemoryHotelRepository} from "./repositories/memory.repository.js";import {HotelService} from "./services/hotel.service.js";import {apiRoutes} from "./routes/api.routes.js";import {errorHandler} from "./middleware/errors.js";import {AppError} from "./utils/errors.js";import {seedState} from "./seed-data.js";
 const initialState=seedState();if(env.SEED_DEMO==="false"){initialState.users=[];initialState.categories=[];initialState.amenities=[];initialState.rooms=[];initialState.guests=[];initialState.bookings=[];initialState.payments=[];initialState.pricingRules=[];initialState.services=[];initialState.promos=[];initialState.audit=[];initialState.notifications=[];initialState.invoices=[];initialState.bookingExtras=[]}initialState.settings.currency=env.CURRENCY;initialState.settings.taxRate=env.TAX_RATE;initialState.settings.pendingTtlMinutes=env.PENDING_BOOKING_TTL_MINUTES;export const repository=new InMemoryHotelRepository(initialState);await repository.transaction(async s=>{const email=env.SEED_DEMO==="true"?"admin@stayflow.test":env.ADMIN_EMAIL?.toLowerCase();const password=env.SEED_DEMO==="true"?"ChangeMe123!":env.ADMIN_PASSWORD;if(email&&password){let admin=s.users.find(u=>u.email===email);if(!admin){admin={id:"bootstrap-admin",name:"Stayflow Administrator",email,passwordHash:"",role:"Super Admin",createdAt:new Date().toISOString()};s.users.push(admin)}admin.passwordHash=await bcrypt.hash(password,env.BCRYPT_ROUNDS)}});export const hotelService=new HotelService(repository);
 export const app=express();app.disable("x-powered-by");app.use(helmet());app.use(cors({origin:env.FRONTEND_ORIGIN.split(",").map(x=>x.trim()),credentials:true}));app.use(express.json({limit:"1mb"}));app.use(morgan("combined"));app.use("/api",rateLimit({windowMs:15*60*1000,limit:300,standardHeaders:true,legacyHeaders:false}));app.use("/api/auth",rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:true,legacyHeaders:false}));
-export const openapi={openapi:"3.0.3",info:{title:"STAYFLOW Hotel Management API",version:"1.0.0",description:"Hotel operations API. Demo storage is process-local memory; replace the repository adapter for persistence."},servers:[{url:"/api"}],security:[{bearerAuth:[]}],components:{securitySchemes:{bearerAuth:{type:"http",scheme:"bearer",bearerFormat:"JWT"}}},paths:{
+export const openapi={openapi:"3.0.3",info:{title:"STAYFLOW Hotel Management API",version:"1.0.0",description:"Hotel operations API. Demo storage is process-local memory; replace the repository adapter for persistence."},servers:[{url:"/api"}],security:[{bearerAuth:[]}],components:{securitySchemes:{bearerAuth:{type:"http",scheme:"bearer",bearerFormat:"JWT"}},schemas:{ApiError:{type:"object",properties:{error:{type:"string"},code:{type:"string"}}},ValidationError:{type:"object",properties:{error:{type:"string"},issues:{type:"array",items:{type:"object"}}}},PaginatedResponse:{type:"object",properties:{data:{type:"array",items:{type:"object"}},pagination:{type:"object",properties:{page:{type:"integer"},limit:{type:"integer"},total:{type:"integer"},pages:{type:"integer"}}}}}}},paths:{
 "/auth/signup":{post:{security:[],summary:"Guest signup"}},
 "/auth/login":{post:{security:[],summary:"Admin or guest login"}},
 "/auth/refresh":{post:{security:[],summary:"Rotate refresh token"}},
@@ -59,4 +59,32 @@ export const openapi={openapi:"3.0.3",info:{title:"STAYFLOW Hotel Management API
 "/notifications":{get:{summary:"List notification queue"},post:{summary:"Queue notification"}},
 "/audit-logs":{get:{summary:"Search audit trail"}}
 }};
-app.get("/health",(_req,res)=>res.json({status:"ok",service:"stayflow-backend"}));app.use("/api/docs",swaggerUi.serve,swaggerUi.setup(openapi));app.use("/api",apiRoutes(hotelService));app.use((_req,_res,next)=>next(new AppError(404,"Route not found")));app.use(errorHandler);
+
+for (const [path, item] of Object.entries(openapi.paths as Record<string, Record<string, any>>)) {
+ for (const [method, operation] of Object.entries(item)) {
+  if (!["get","post","patch","put","delete"].includes(method)) continue;
+  const publicRoute=path.startsWith("/availability")||["/auth/signup","/auth/login","/auth/refresh"].includes(path);
+  let requiredRoles:string[]=["Super Admin","Manager"];
+  if(publicRoute)requiredRoles=[];
+  else if(path.startsWith("/guest/"))requiredRoles=["Guest"];
+  else if(path==="/staff")requiredRoles=["Super Admin"];
+  else if(path.startsWith("/payments")||path.includes("/payments")||path.startsWith("/invoices")||path.includes("/invoice"))requiredRoles=["Super Admin","Manager","Accountant"];
+  else if(path.startsWith("/reports"))requiredRoles=["Super Admin","Manager","Accountant"];
+  else if(path.startsWith("/settings")||path.startsWith("/audit-logs"))requiredRoles=["Super Admin","Manager"];
+  else if(path.startsWith("/notifications"))requiredRoles=method==="get"?["Super Admin","Manager","Receptionist"]:["Super Admin","Manager"];
+  else if(path==="/dashboard")requiredRoles=["Super Admin","Manager","Receptionist","Accountant"];
+  else if(path.startsWith("/bookings")||path.startsWith("/check-in"))requiredRoles=["Super Admin","Manager","Receptionist"];
+  else if(path.startsWith("/guests"))requiredRoles=["Super Admin","Manager","Receptionist"];
+  else if(path.startsWith("/rooms")||path.startsWith("/room-categories")||path.startsWith("/amenities")||path.startsWith("/pricing-rules")||path.startsWith("/services")||path.startsWith("/promos"))requiredRoles=method==="get"?["Super Admin","Manager","Receptionist"]:["Super Admin","Manager"];
+  operation.operationId=method+"_"+path.replace(/[^a-zA-Z0-9]+/g,"_").replace(/^_|_$/g,"");
+  operation["x-required-roles"]=requiredRoles.length?requiredRoles:["Public"];
+  operation.description=(operation.description??"")+" Authorization roles: "+(requiredRoles.length?requiredRoles.join(", "):"Public")+". Full field-level request/response contracts and error details are in backend/API.md.";
+  if(path.includes("{id}"))operation.parameters=[...(operation.parameters??[]),{name:"id",in:"path",required:true,schema:{type:"string"}}];
+  if(["post","patch","put"].includes(method)&&!(path.endsWith("/confirm"))&&!(path.endsWith("/logout"))){
+   operation.requestBody={required:!path.endsWith("/cancel"),content:{"application/json":{schema:{type:"object",additionalProperties:true,description:"See backend/API.md for this operation's exact Zod request contract."}}}};
+  }
+  const success=method==="post"&&!(path.endsWith("/confirm")||path.endsWith("/cancel"))? "201":method==="delete"?"204":"200";
+  operation.responses={ [success]:{description:success==="204"?"No content":"Successful response",content:success==="204"?undefined:{"application/json":{schema:{type:"object",additionalProperties:true}}}}, "400":{description:"Validation or business-rule error",content:{"application/json":{schema:{"$ref":"#/components/schemas/ValidationError"}}}}, "401":{description:"Missing, invalid or expired authentication",content:{"application/json":{schema:{"$ref":"#/components/schemas/ApiError"}}}}, "403":{description:"Role or ownership restriction",content:{"application/json":{schema:{"$ref":"#/components/schemas/ApiError"}}}}, "404":{description:"Resource not found",content:{"application/json":{schema:{"$ref":"#/components/schemas/ApiError"}}}}, "409":{description:"Conflicting business state",content:{"application/json":{schema:{"$ref":"#/components/schemas/ApiError"}}}} };
+ }
+}
+\napp.get("/health",(_req,res)=>res.json({status:"ok",service:"stayflow-backend"}));app.use("/api/docs",swaggerUi.serve,swaggerUi.setup(openapi));app.use("/api",apiRoutes(hotelService));app.use((_req,_res,next)=>next(new AppError(404,"Route not found")));app.use(errorHandler);
