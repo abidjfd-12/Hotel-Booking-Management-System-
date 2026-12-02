@@ -1,0 +1,30 @@
+import { useEffect } from 'react';
+import { useHotelStore } from '../../store/useHotelStore';
+import { bookingStatus, type ApiBooking, type ApiBookingStatus } from '../../services/hotelApi';
+import { useBookingsQuery, useCategoriesQuery, useGuestsQuery, usePaymentsQuery, useRoomsQuery, useSettingsQuery } from '../../services/queries';
+
+const roomStatus=(s:string):'available'|'occupied'|'reserved'|'cleaning'|'maintenance'=>s==='Ready'?'available':s==='Occupied'?'occupied':s==='Cleaning'?'cleaning':s==='Blocked'?'maintenance':s==='Maintenance'?'maintenance':'available';
+const paymentMethod=(s:string):'Cash'|'Card'|'Bank'|'JazzCash'|'Easypaisa'=>({cash:'Cash',card:'Card',bank:'Bank',jazzcash:'JazzCash',easypaisa:'Easypaisa'} as const)[s as 'cash']||'Cash';
+const mapBooking=(b:ApiBooking)=>({id:b.id,reference:b.reference,guestId:b.guestId,roomId:b.roomIds?.[0]||null,checkIn:b.checkIn,checkOut:b.checkOut,adults:b.adults,children:b.children,status:bookingStatus(b.status),total:b.total,paid:b.paid,source:(['Direct','Walk-in','OTA','Corporate'].includes(b.source)?b.source:'Direct') as 'Direct'|'Walk-in'|'OTA'|'Corporate',createdAt:b.createdAt,groupId:b.groupId,cancellationCharge:b.cancellationCharge,statusHistory:(b.history||[]).map(h=>({status:bookingStatus(h.to),at:h.at,note:h.note||''}))});
+
+export function AdminDataBridge(){
+ const admin=useHotelStore(s=>s.admin);
+ const canOperate=!!admin&&admin.role!=='Accountant';
+ const categories=useCategoriesQuery(canOperate);
+ const rooms=useRoomsQuery(canOperate);
+ const bookings=useBookingsQuery({},canOperate);
+ const guests=useGuestsQuery({},canOperate);
+ const payments=usePaymentsQuery({},!!admin&&['Super Admin','Manager','Accountant'].includes(admin.role));
+ const settings=useSettingsQuery(!!admin&&['Super Admin','Manager'].includes(admin.role));
+ useEffect(()=>{
+  if(categories.data?.data){const existing=useHotelStore.getState().roomCategories;useHotelStore.setState({roomCategories:categories.data.data.map(c=>({...c,image:existing.find(x=>x.id===c.id)?.image||''}))});}
+ },[categories.data]);
+ useEffect(()=>{
+  if(rooms.data?.data){const cats=useHotelStore.getState().roomCategories;useHotelStore.setState({rooms:rooms.data.data.map(r=>({id:r.id,number:r.number,floor:r.floor,categoryId:r.categoryId,status:roomStatus(r.status),rate:cats.find(c=>c.id===r.categoryId)?.baseRate||0,capacity:r.capacity,notes:r.notes}))});}
+ },[rooms.data,categories.data]);
+ useEffect(()=>{if(bookings.data?.data)useHotelStore.setState({bookings:bookings.data.data.map(mapBooking)});},[bookings.data]);
+ useEffect(()=>{if(guests.data?.data){const existing=useHotelStore.getState().guestProfiles;useHotelStore.setState({guestProfiles:guests.data.data.map(g=>({...g,country:g.country||'',avatar:existing.find(x=>x.id===g.id)?.avatar||'https://ui-avatars.com/api/?name='+encodeURIComponent(g.name)}))});}},[guests.data]);
+ useEffect(()=>{if(payments.data?.data)useHotelStore.setState({payments:payments.data.data.map(p=>({id:p.id,bookingId:p.bookingId,amount:p.amount,method:paymentMethod(p.method),status:p.status==='refunded'?'refunded':p.status==='pending'?'partial':'paid',date:p.createdAt.slice(0,10),reference:p.reference}))});},[payments.data]);
+ useEffect(()=>{if(settings.data){const s=settings.data as {currency?:string;taxRate?:number;checkInTime?:string;checkOutTime?:string};useHotelStore.setState(state=>({hotelSettings:{...state.hotelSettings,taxRate:typeof s.taxRate==='number'?s.taxRate*100:state.hotelSettings.taxRate,checkInTime:s.checkInTime||state.hotelSettings.checkInTime,checkOutTime:s.checkOutTime||state.hotelSettings.checkOutTime}}));}},[settings.data]);
+ return null;
+}
