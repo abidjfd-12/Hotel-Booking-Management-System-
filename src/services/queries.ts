@@ -9,11 +9,11 @@ export const hotelKeys = {
   guestBookings:['guest','bookings'] as const, guestProfile:['guest','profile'] as const,
   guestInvoices:['guest','invoices'] as const,
 };
-export const useCategoriesQuery=()=>useQuery({queryKey:hotelKeys.categories,queryFn:({signal})=>hotelApi.categories(signal)});
-export const useRoomsQuery=()=>useQuery({queryKey:hotelKeys.rooms,queryFn:({signal})=>hotelApi.rooms(signal)});
-export const useBookingsQuery=(filters:{search?:string;status?:string;page?:number;limit?:number}={})=>useQuery({queryKey:[...hotelKeys.bookings,filters],queryFn:({signal})=>hotelApi.bookings(filters,signal),refetchInterval:30000});
-export const useGuestsQuery=(filters:{search?:string;page?:number;limit?:number}={})=>useQuery({queryKey:[...hotelKeys.guests,filters],queryFn:({signal})=>hotelApi.guests(filters,signal)});
-export const usePaymentsQuery=(filters:{search?:string;page?:number;limit?:number}={})=>useQuery({queryKey:[...hotelKeys.payments,filters],queryFn:({signal})=>hotelApi.payments(filters,signal)});
+export const useCategoriesQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.categories,queryFn:({signal})=>hotelApi.categories(signal),enabled});
+export const useRoomsQuery=(enabled=true)=>useQuery({queryKey:hotelKeys.rooms,queryFn:({signal})=>hotelApi.rooms(signal),enabled});
+export const useBookingsQuery=(filters:{search?:string;status?:string;page?:number;limit?:number}={},enabled=true)=>useQuery({queryKey:[...hotelKeys.bookings,filters],queryFn:({signal})=>hotelApi.bookings(filters,signal),refetchInterval:30000,enabled});
+export const useGuestsQuery=(filters:{search?:string;page?:number;limit?:number}={},enabled=true)=>useQuery({queryKey:[...hotelKeys.guests,filters],queryFn:({signal})=>hotelApi.guests(filters,signal),enabled});
+export const usePaymentsQuery=(filters:{search?:string;page?:number;limit?:number}={},enabled=true)=>useQuery({queryKey:[...hotelKeys.payments,filters],queryFn:({signal})=>hotelApi.payments(filters,signal),enabled});
 export const useDashboardQuery=()=>useQuery({queryKey:hotelKeys.dashboard,queryFn:({signal})=>hotelApi.dashboard(signal),refetchInterval:15000});
 export const useSettingsQuery=()=>useQuery({queryKey:hotelKeys.settings,queryFn:({signal})=>hotelApi.settings(signal)});
 export const useNotificationsQuery=()=>useQuery({queryKey:hotelKeys.notifications,queryFn:({signal})=>hotelApi.notifications(signal),refetchInterval:30000});
