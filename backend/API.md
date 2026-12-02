@@ -112,14 +112,14 @@ Base URL: `http://localhost:4000/api`. All request bodies are JSON except CSV do
 
 ### POST /rooms
 - **Auth / role:** Bearer; Super Admin or Manager.
-- **Body:** `{ number: string, floor: integer, categoryId: string, status?: RoomStatus, capacity: positive integer, notes?: string }`.
+- **Body:** `{ number: string, floor: integer, categoryId: string, status?: "Ready"|"Cleaning"|"Maintenance"|"Blocked", capacity: positive integer, notes?: string }`.
 - **201 response:** created `Room`.
 - **Errors:** 400 unknown category/duplicate room number/invalid body; 401; 403.
 
 ### PATCH /rooms/:id
 - **Auth / role:** Bearer; Super Admin or Manager.
 - **Path:** `id` room ID.
-- **Body:** partial room schema.
+- **Body:** partial room schema; occupied rooms assigned to active bookings cannot have their category or status edited.
 - **200 response:** updated `Room`.
 - **Errors:** 400; 401; 403; 404; 409 duplicate room number.
 
