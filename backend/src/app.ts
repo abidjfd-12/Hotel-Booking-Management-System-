@@ -1,5 +1,47 @@
 import express from "express";import bcrypt from "bcryptjs";import cors from "cors";import helmet from "helmet";import morgan from "morgan";import rateLimit from "express-rate-limit";import swaggerUi from "swagger-ui-express";import {env} from "./config/env.js";import {InMemoryHotelRepository} from "./repositories/memory.repository.js";import {HotelService} from "./services/hotel.service.js";import {apiRoutes} from "./routes/api.routes.js";import {errorHandler} from "./middleware/errors.js";import {seedState} from "./seed-data.js";
 export const repository=new InMemoryHotelRepository(seedState());await repository.transaction(async s=>{const admin=s.users.find(u=>u.email==="admin@stayflow.test");if(admin)admin.passwordHash=await bcrypt.hash("ChangeMe123!",env.BCRYPT_ROUNDS)});export const hotelService=new HotelService(repository);
 export const app=express();app.disable("x-powered-by");app.use(helmet());app.use(cors({origin:env.FRONTEND_ORIGIN.split(",").map(x=>x.trim()),credentials:true}));app.use(express.json({limit:"1mb"}));app.use(morgan("combined"));app.use("/api",rateLimit({windowMs:15*60*1000,limit:300,standardHeaders:true,legacyHeaders:false}));app.use("/api/auth",rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:true,legacyHeaders:false}));
-export const openapi={openapi:"3.0.3",info:{title:"STAYFLOW Hotel Management API",version:"1.0.0",description:"Hotel operations API. Demo storage is process-local memory; replace the repository adapter for persistence."},servers:[{url:"/api"}],components:{securitySchemes:{bearerAuth:{type:"http",scheme:"bearer",bearerFormat:"JWT"}}},paths:{"/auth/signup":{post:{summary:"Create guest account"}}, "/auth/login":{post:{summary:"Login and issue access/refresh tokens"}}, "/auth/refresh":{post:{summary:"Rotate refresh token"}}, "/availability":{get:{summary:"Search available rooms"}}, "/bookings":{get:{summary:"List bookings"},post:{summary:"Create booking"}}, "/bookings/{id}/status":{patch:{summary:"Change booking status"}}, "/bookings/{id}/payments":{post:{summary:"Collect payment"}}, "/dashboard":{get:{summary:"Operations dashboard"}}, "/reports/summary":{get:{summary:"Date-filtered KPI report"}}}};
+export const openapi={openapi:"3.0.3",info:{title:"STAYFLOW Hotel Management API",version:"1.0.0",description:"Hotel operations API. Demo storage is process-local memory; replace the repository adapter for persistence."},servers:[{url:"/api"}],components:{securitySchemes:{bearerAuth:{type:"http",scheme:"bearer",bearerFormat:"JWT"}}},paths:{
+"/auth/signup":{post:{summary:"Guest signup"}},
+"/auth/login":{post:{summary:"Admin or guest login"}},
+"/auth/refresh":{post:{summary:"Rotate refresh token"}},
+"/auth/logout":{post:{summary:"Revoke refresh token"}},
+"/availability":{get:{summary:"Search available rooms"}},
+"/availability/calendar":{get:{summary:"Availability calendar"}},
+"/guest/bookings":{get:{summary:"List the authenticated guest's bookings"},post:{summary:"Create booking for authenticated guest"}},
+"/room-categories":{get:{summary:"List categories"},post:{summary:"Create category"}},
+"/room-categories/{id}":{patch:{summary:"Update category"},delete:{summary:"Delete category"}},
+"/rooms":{get:{summary:"List rooms"},post:{summary:"Create room"}},
+"/rooms/{id}":{patch:{summary:"Update room"},delete:{summary:"Delete room"}},
+"/rooms/{id}/housekeeping":{patch:{summary:"Update housekeeping status"}},
+"/pricing-rules":{get:{summary:"List pricing rules"},post:{summary:"Create pricing rule"}},
+"/pricing-rules/{id}":{patch:{summary:"Update pricing rule"},delete:{summary:"Delete pricing rule"}},
+"/guests":{get:{summary:"List guests"},post:{summary:"Create guest"}},
+"/guests/{id}":{patch:{summary:"Update guest profile"}},
+"/bookings":{get:{summary:"List bookings"},post:{summary:"Create booking"}},
+"/bookings/group":{post:{summary:"Create multi-room group booking"}},
+"/bookings/{id}":{patch:{summary:"Update booking dates or room assignment"}},
+"/bookings/{id}/status":{patch:{summary:"Change booking status"}},
+"/bookings/{id}/history":{get:{summary:"Booking status history"}},
+"/bookings/{id}/confirm":{post:{summary:"Confirm booking"}},
+"/bookings/{id}/cancel":{post:{summary:"Cancel booking and calculate charges"}},
+"/bookings/{id}/check-in":{post:{summary:"Check in guest"}},
+"/bookings/{id}/check-out":{post:{summary:"Check out guest and issue invoice"}},
+"/bookings/{id}/extras":{post:{summary:"Add extra service to stay"}},
+"/bookings/{id}/invoice":{get:{summary:"Get invoice"}},
+"/payments":{get:{summary:"List payments"}},
+"/bookings/{id}/payments":{post:{summary:"Collect advance, partial or full payment"}},
+"/bookings/{id}/refunds":{post:{summary:"Refund payment"}},
+"/services":{get:{summary:"List services"},post:{summary:"Create service"}},
+"/services/{id}":{patch:{summary:"Update service"},delete:{summary:"Delete service"}},
+"/promos":{get:{summary:"List promo codes"},post:{summary:"Create promo code"}},
+"/promos/{id}":{patch:{summary:"Update promo code"},delete:{summary:"Delete promo code"}},
+"/dashboard":{get:{summary:"Operations dashboard"}},
+"/settings":{get:{summary:"Get hotel settings"},patch:{summary:"Update hotel settings"}},
+"/reports/summary":{get:{summary:"Date-filtered revenue and occupancy report"}},
+"/reports/export.csv":{get:{summary:"Export report as CSV"}},
+"/invoices":{get:{summary:"List invoice snapshots"}},
+"/notifications":{get:{summary:"List notification queue"},post:{summary:"Queue notification"}},
+"/audit-logs":{get:{summary:"Search audit trail"}}
+};
 app.get("/health",(_req,res)=>res.json({status:"ok",service:"stayflow-backend"}));app.use("/api/docs",swaggerUi.serve,swaggerUi.setup(openapi));app.use("/api",apiRoutes(hotelService));app.use(errorHandler);
