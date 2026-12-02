@@ -24,7 +24,7 @@ test('guest books a room and receives an invoice after staff checkout', async ({
   const bookingResponse = await bookingResponsePromise;
   expect(bookingResponse.status()).toBe(201);
   const booking = await bookingResponse.json();
-  await expect(page.getByText('Reservation confirmed')).toBeVisible();
+  await expect(page.getByText('Reservation request received')).toBeVisible();
   await expect(page.getByText(booking.reference)).toBeVisible();
 
   const guestSession = await page.evaluate(() => JSON.parse(sessionStorage.getItem('stayflow.tokens') || 'null'));
