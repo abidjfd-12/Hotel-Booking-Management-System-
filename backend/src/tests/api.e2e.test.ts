@@ -6,7 +6,7 @@ import {app} from "../app.js";
 
 describe("HTTP API end-to-end hotel stay workflow",()=>{
  let server:Server;let base:string;let token="";
- async function call(path:string,method="GET",body?:unknown){const response=await fetch(base+path,{method,headers:{"content-type":"application/json",...(token?{authorization:"Bearer "+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});const raw=await response.text();let data:any;try{data=raw?JSON.parse(raw):undefined}catch{data=raw}return{status:response.status,data,headers:response.headers}}
+ async function call(path:string,method="GET",body?:unknown,bearer=token){const response=await fetch(base+path,{method,headers:{"content-type":"application/json",...(bearer?{authorization:"Bearer "+bearer}:{})},body:body===undefined?undefined:JSON.stringify(body)});const raw=await response.text();let data:any;try{data=raw?JSON.parse(raw):undefined}catch{data=raw}return{status:response.status,data,headers:response.headers}}
  beforeAll(async()=>{server=app.listen(0);await once(server,"listening");base="http://127.0.0.1:"+(server.address() as AddressInfo).port});
  afterAll(async()=>{await new Promise<void>((resolve,reject)=>server.close(e=>e?reject(e):resolve()))});
  it("creates, confirms, pays, checks in, adds extras, checks out, invoices and releases the room",async()=>{
@@ -22,4 +22,15 @@ describe("HTTP API end-to-end hotel stay workflow",()=>{
   const cleaning=await call("/api/rooms/room-40/housekeeping","PATCH",{status:"Ready"});expect(cleaning.status).toBe(200);expect(cleaning.data.status).toBe("Ready");
   const rooms=await call("/api/rooms?limit=100");expect(rooms.status).toBe(200);expect(rooms.data.data.find((x:any)=>x.id==="room-40").status).toBe("Ready");
  });
+ it("restricts staff resources and scopes guest self-service to the authenticated profile",async()=>{
+  const signup=await call("/api/auth/signup","POST",{name:"API Guest",email:"api-guest@example.test",password:"StrongPass123!",phone:"+923007777777"},"");expect(signup.status).toBe(201);const guestToken=signup.data.accessToken;
+  const profile=await call("/api/guest/profile","GET",undefined,guestToken);expect(profile.status).toBe(200);expect(profile.data.email).toBe("api-guest@example.test");
+  const deniedGuests=await call("/api/guests","GET",undefined,guestToken);expect(deniedGuests.status).toBe(403);
+  const deniedRooms=await call("/api/rooms","POST",{number:"999",floor:9,categoryId:"cat-standard",capacity:2},"");expect(deniedRooms.status).toBe(401);
+  const deniedRoomWrite=await call("/api/rooms","POST",{number:"999",floor:9,categoryId:"cat-standard",capacity:2},guestToken);expect(deniedRoomWrite.status).toBe(403);
+  const created=await call("/api/guest/bookings","POST",{guestId:"guest-1",roomId:"room-39",checkIn:"2027-06-20",checkOut:"2027-06-21",adults:2},guestToken);expect(created.status).toBe(201);expect(created.data.guestId).toBe(profile.data.id);
+  const ownBookings=await call("/api/guest/bookings","GET",undefined,guestToken);expect(ownBookings.status).toBe(200);expect(ownBookings.data.data).toHaveLength(1);expect(ownBookings.data.data[0].guestId).toBe(profile.data.id);
+  const staffBookings=await call("/api/bookings","GET",undefined,guestToken);expect(staffBookings.status).toBe(403);
+ });
+
 });
