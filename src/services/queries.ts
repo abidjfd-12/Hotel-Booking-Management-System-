@@ -26,12 +26,12 @@ function invalidateHotel(qc:ReturnType<typeof useQueryClient>){return Promise.al
   qc.invalidateQueries({queryKey:hotelKeys.guests}),qc.invalidateQueries({queryKey:hotelKeys.payments}),
   qc.invalidateQueries({queryKey:hotelKeys.dashboard}),qc.invalidateQueries({queryKey:hotelKeys.notifications}),
 ]);}
-type BookingAction={id:string;action:'confirm'|'cancel'|'checkIn'|'checkOut';reason?:string};
-const nextStatus:Partial<Record<BookingAction['action'],ApiBookingStatus>>={confirm:'Confirmed',cancel:'Cancelled',checkIn:'Checked-in',checkOut:'Checked-out'};
+type BookingAction={id:string;action:'confirm'|'cancel'|'checkIn'|'checkOut'|'noShow';reason?:string};
+const nextStatus:Partial<Record<BookingAction['action'],ApiBookingStatus>>={confirm:'Confirmed',cancel:'Cancelled',checkIn:'Checked-in',checkOut:'Checked-out',noShow:'No-show'};
 export function useBookingActionMutation(){
  const qc=useQueryClient();
  return useMutation<ApiBooking | Record<string, unknown>,Error,BookingAction,{snapshots:Array<[QueryKey,Page<ApiBooking>|undefined]>}>({
-  mutationFn:({id,action,reason}:BookingAction)=>action==='confirm'?hotelApi.confirm(id):action==='cancel'?hotelApi.cancel(id,reason||'Cancelled by staff'):action==='checkIn'?hotelApi.checkIn(id):hotelApi.checkOut(id),
+  mutationFn:({id,action,reason}:BookingAction)=>action==='confirm'?hotelApi.confirm(id):action==='cancel'?hotelApi.cancel(id,reason||'Cancelled by staff'):action==='checkIn'?hotelApi.checkIn(id):action==='checkOut'?hotelApi.checkOut(id):hotelApi.setBookingStatus(id,'No-show'),
   onMutate:async({id,action})=>{await qc.cancelQueries({queryKey:hotelKeys.bookings});const snapshots=qc.getQueriesData<Page<ApiBooking>>({queryKey:hotelKeys.bookings});const status=nextStatus[action];if(status)snapshots.forEach(([key,data])=>{if(data)qc.setQueryData(key,{...data,data:data.data.map(b=>b.id===id?{...b,status}:b)})});return{snapshots}},
   onError:(_error,_vars,ctx)=>ctx?.snapshots.forEach(([key,data])=>qc.setQueryData(key,data)),
   onSettled:()=>invalidateHotel(qc),
