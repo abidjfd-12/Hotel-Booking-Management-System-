@@ -46,7 +46,7 @@ Module middleware is applied after authentication. Role checks on guest self-ser
 ### POST /auth/logout
 - **Auth / role:** Bearer; any authenticated role.
 - **Body/query/path:** none.
-- **204 response:** empty body; stored refresh token is revoked.
+- **204 response:** empty body; stored refresh token and the current access token are revoked in the running process. Access tokens also expire after the configured short TTL.
 - **Errors:** 401 invalid access token.
 
 ### POST /staff
