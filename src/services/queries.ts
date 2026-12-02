@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { hotelApi, type ApiBooking, type ApiBookingStatus } from './hotelApi';
+import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { hotelApi, type ApiBooking, type ApiBookingStatus, type Page } from './hotelApi';
 
 export const hotelKeys = {
   categories:['hotel','categories'] as const, rooms:['hotel','rooms'] as const,
@@ -30,18 +30,18 @@ type BookingAction={id:string;action:'confirm'|'cancel'|'checkIn'|'checkOut';rea
 const nextStatus:Partial<Record<BookingAction['action'],ApiBookingStatus>>={confirm:'Confirmed',cancel:'Cancelled',checkIn:'Checked-in',checkOut:'Checked-out'};
 export function useBookingActionMutation(){
  const qc=useQueryClient();
- return useMutation({
+ return useMutation<ApiBooking | Record<string, unknown>,Error,BookingAction,{snapshots:Array<[QueryKey,Page<ApiBooking>|undefined]>}>({
   mutationFn:({id,action,reason}:BookingAction)=>action==='confirm'?hotelApi.confirm(id):action==='cancel'?hotelApi.cancel(id,reason||'Cancelled by staff'):action==='checkIn'?hotelApi.checkIn(id):hotelApi.checkOut(id),
-  onMutate:async({id,action})=>{await qc.cancelQueries({queryKey:hotelKeys.bookings});const snapshots=qc.getQueriesData<{data:ApiBooking[]}>({queryKey:hotelKeys.bookings});const status=nextStatus[action];if(status)snapshots.forEach(([key,data])=>{if(data)qc.setQueryData(key,{...data,data:data.data.map(b=>b.id===id?{...b,status}:b)})});return{snapshots}},
+  onMutate:async({id,action})=>{await qc.cancelQueries({queryKey:hotelKeys.bookings});const snapshots=qc.getQueriesData<Page<ApiBooking>>({queryKey:hotelKeys.bookings});const status=nextStatus[action];if(status)snapshots.forEach(([key,data])=>{if(data)qc.setQueryData(key,{...data,data:data.data.map(b=>b.id===id?{...b,status}:b)})});return{snapshots}},
   onError:(_error,_vars,ctx)=>ctx?.snapshots.forEach(([key,data])=>qc.setQueryData(key,data)),
   onSettled:()=>invalidateHotel(qc),
  });
 }
 export function useMoveBookingMutation(){
  const qc=useQueryClient();
- return useMutation({
+ return useMutation<ApiBooking,Error,{id:string;roomIds:string[];checkIn?:string;checkOut?:string},{snapshots:Array<[QueryKey,Page<ApiBooking>|undefined]>}>({
   mutationFn:({id,roomIds,checkIn,checkOut}:{id:string;roomIds:string[];checkIn?:string;checkOut?:string})=>hotelApi.updateBooking(id,{roomIds,checkIn,checkOut}),
-  onMutate:async({id,roomIds,checkIn,checkOut})=>{await qc.cancelQueries({queryKey:hotelKeys.bookings});const snapshots=qc.getQueriesData<{data:ApiBooking[]}>({queryKey:hotelKeys.bookings});snapshots.forEach(([key,data])=>{if(data)qc.setQueryData(key,{...data,data:data.map(b=>b.id===id?{...b,roomIds,checkIn:checkIn??b.checkIn,checkOut:checkOut??b.checkOut}:b)})});return{snapshots}},
+  onMutate:async({id,roomIds,checkIn,checkOut})=>{await qc.cancelQueries({queryKey:hotelKeys.bookings});const snapshots=qc.getQueriesData<{data:ApiBooking[]}>({queryKey:hotelKeys.bookings});snapshots.forEach(([key,data])=>{if(data)qc.setQueryData(key,{...data,data:data.data.map(b=>b.id===id?{...b,roomIds,checkIn:checkIn??b.checkIn,checkOut:checkOut??b.checkOut}:b)})});return{snapshots}},
   onError:(_e,_v,ctx)=>ctx?.snapshots.forEach(([key,data])=>qc.setQueryData(key,data)),
   onSettled:()=>invalidateHotel(qc),
  });
