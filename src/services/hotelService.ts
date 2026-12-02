@@ -24,7 +24,7 @@ export const hotelService = {
   calculateTotal(room: Room, checkIn: string, checkOut: string) {
     const count = nights(checkIn, checkOut);
     if (count < 1) throw new HotelRuleError('Check-out must be after check-in.');
-    let subtotal=0; const cursor=new Date(`${checkIn}T00:00:00`); for(let i=0;i<count;i++){const day=`${cursor.getFullYear()}-${String(cursor.getMonth()+1).padStart(2,'0')}-${String(cursor.getDate()).padStart(2,'0')}`;const weekday=cursor.getDay();const inSeason=!!room.seasonalRate&&!!room.seasonStart&&!!room.seasonEnd&&day>=room.seasonStart&&day<room.seasonEnd;subtotal+=inSeason?room.seasonalRate:((weekday===0||weekday===6)&&room.weekendRate?room.weekendRate:room.rate);cursor.setDate(cursor.getDate()+1);} return subtotal;
+    let subtotal=0; const cursor=new Date(`${checkIn}T00:00:00`); for(let i=0;i<count;i++){const day=`${cursor.getFullYear()}-${String(cursor.getMonth()+1).padStart(2,'0')}-${String(cursor.getDate()).padStart(2,'0')}`;const weekday=cursor.getDay();const inSeason=!!room.seasonalRate&&!!room.seasonStart&&!!room.seasonEnd&&day>=room.seasonStart&&day<room.seasonEnd;subtotal+=inSeason?(room.seasonalRate??room.rate):((weekday===0||weekday===6)&&room.weekendRate?room.weekendRate:room.rate);cursor.setDate(cursor.getDate()+1);} return subtotal;
   },
   createBooking(data: Omit<Booking, 'id' | 'reference' | 'statusHistory' | 'createdAt'>, state: Booking[]): Booking {
     if (data.checkOut <= data.checkIn) throw new HotelRuleError('Check-out must be after check-in.');
