@@ -4,16 +4,20 @@ import { Login } from './pages/Login';
 import { Operations } from './pages/Operations';
 import { EnhancedGuestsPage, EnhancedPaymentsPage, EnhancedReportsPage, EnhancedReservationsPage, EnhancedRoomsPage, EnhancedSettingsPage, AvailabilityPage, CheckinPage } from './pages/Phase2Pages';
 import { useHotelStore } from './store/useHotelStore';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+const queryClient = new QueryClient({defaultOptions:{queries:{staleTime:30000,retry:1},mutations:{retry:0}}});
 import { AdvancedWorkflowsPage } from './pages/AdvancedWorkflows';
 import { GuestHome, RoomDiscovery, RoomDetail, ReservationFlow, GuestStays, FindBooking, GuestAccount } from './pages/GuestPages';
 
-function RequirePermission({permission,children}:{permission:string;children:React.ReactNode}) { const admin=useHotelStore(s=>s.admin); const permissions=useHotelStore(s=>s.rolePermissions[admin?.role||'Hotel Administrator']); return permissions?.includes(permission)?<>{children}</>:<Navigate to="/admin" replace/>; }
+const roleAccess:Record<string,string[]>={'Super Admin':['operations','reservations','availability','checkin','rooms','guests','payments','reports','settings','workflows'],'Manager':['operations','reservations','availability','checkin','rooms','guests','payments','reports','settings','workflows'],'Receptionist':['operations','reservations','availability','checkin','rooms','guests'],'Accountant':['operations','payments','reports']};
+function RequirePermission({permission,children}:{permission:string;children:React.ReactNode}) { const admin=useHotelStore(s=>s.admin); return (roleAccess[admin?.role||'']||[]).includes(permission)?<>{children}</>:<Navigate to="/admin" replace/>; }
 function Guard() {
   const admin = useHotelStore(s => s.admin);
   return admin ? <AdminShell /> : <Navigate to="/admin/login" replace />;
 }
 export default function App() {
-  return <BrowserRouter><Routes>
+  return <QueryClientProvider client={queryClient}><BrowserRouter><Routes>
     <Route path="/" element={<GuestHome />} />
     <Route path="/rooms" element={<RoomDiscovery />} />
     <Route path="/rooms/:categoryId" element={<RoomDetail />} />
@@ -35,5 +39,5 @@ export default function App() {
       <Route path="workflows" element={<RequirePermission permission="workflows"><AdvancedWorkflowsPage /></RequirePermission>} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes></BrowserRouter>;
+  </Routes></BrowserRouter></QueryClientProvider>;
 }
