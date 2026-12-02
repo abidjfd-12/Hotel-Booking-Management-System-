@@ -33,4 +33,8 @@ export class ApiController{
  createNotification=async(req:Request,res:Response)=>res.status(201).json(await this.svc.createNotification(z.object({recipient:z.string().min(1),channel:z.enum(["in-app","email","sms"]),subject:z.string().min(1),message:z.string().min(1)}).parse(req.body),req.user!.id));
  invoices=async(_req:Request,res:Response)=>res.json({data:await this.svc.listInvoices()});
 
+
+ guestBookings=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new (await import("../utils/errors.js")).AppError(403,"Guest profile required");res.json({data:await this.svc.guestBookings(req.user.guestId)})};
+ guestCreateBooking=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new (await import("../utils/errors.js")).AppError(403,"Guest profile required");const input=z.object({roomIds:z.array(z.string()).min(1).optional(),roomId:z.string().optional(),checkIn:date,checkOut:date,adults:z.number().int().positive().default(1),children:z.number().int().nonnegative().default(0),source:z.string().optional(),promoCode:z.string().optional()}).refine(x=>x.roomIds?.length||x.roomId,{message:"roomId or roomIds required"}).parse(req.body);res.status(201).json(await this.svc.createBooking({...input,guestId:req.user.guestId},req.user.id))};
+
 }
