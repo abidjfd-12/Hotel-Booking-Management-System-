@@ -27,6 +27,17 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: TypeScript production build
         run: npm run build
+      - name: API startup and health smoke test
+        run: |
+          npm start > /tmp/stayflow-api.log 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid 2>/dev/null || true' EXIT
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:4000/health; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/stayflow-api.log
+          exit 1
       - name: Seed initialization smoke test
         run: npm run seed
       - name: Business and permission tests
