@@ -1,0 +1,4 @@
+import "dotenv/config";
+import { z } from "zod";
+const schema=z.object({NODE_ENV:z.enum(["development","test","production"]).default("development"),PORT:z.coerce.number().int().positive().default(4000),FRONTEND_ORIGIN:z.string().default("http://localhost:5173"),JWT_ACCESS_SECRET:z.string().min(24),JWT_REFRESH_SECRET:z.string().min(24),ACCESS_TOKEN_TTL:z.string().default("15m"),REFRESH_TOKEN_TTL:z.string().default("7d"),BCRYPT_ROUNDS:z.coerce.number().int().min(8).max(15).default(12),PENDING_BOOKING_TTL_MINUTES:z.coerce.number().int().positive().default(30),CURRENCY:z.string().default("PKR"),TAX_RATE:z.coerce.number().min(0).max(1).default(.16),SEED_DEMO:z.string().default("true")});
+export const env=schema.parse(process.env);
