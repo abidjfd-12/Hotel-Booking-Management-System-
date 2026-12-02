@@ -49,3 +49,22 @@ Base URL: `http://localhost:4000/api`. JSON requests and responses unless noted.
 Prices use category nightly base rate with seasonal override, then weekend override, plus configured extra-person/extra-bed amounts, discount, and tax. Active bookings cannot overlap for the same room. Booking references are generated server-side. Check-out sets rooms to Cleaning; only housekeeping can set them Ready. Unpaid Pending bookings are automatically cancelled by a one-minute cron job after configured expiry. All service writes use the repository transaction interface and append audit records where implemented.
 
 The current adapter is intentionally in-memory: data resets when the Node process restarts and separate server instances do not share state. Replace `InMemoryHotelRepository` with the database adapter in Prompt 3. Payment methods, refunds, email/SMS delivery, document binary storage, and walk-in workflow require provider integrations / additional UI flows; the current payment ledger is not a payment gateway and never moves real money. Role permissions are enforced server-side at route middleware, but guest self-service scoping and fine-grained field-level policies need to be expanded before public production deployment.
+
+## Additional CRUD and operations endpoints
+- `POST/PATCH/DELETE /room-categories[/:id]` — Manager/Super Admin manage category records; category payload: `{name,description,baseRate,capacity,amenities}`.
+- `POST/PATCH/DELETE /rooms[/:id]` — Manager/Super Admin manage rooms; payload: `{number,floor,categoryId,status,capacity,notes?}`; deleting a room with active bookings is rejected.
+- `PATCH /guests/:id` — update profile, phone/CNIC (duplicate checks), VIP/blacklist flags, notes and document metadata.
+- `POST/PATCH/DELETE /pricing-rules[/:id]` — manage rate rules with `{categoryId,kind,amount,startDate?,endDate?,dayOfWeek?,active}`.
+- `POST/PATCH/DELETE /services[/:id]` — manage extra service records `{name,price,active}`.
+- `POST/PATCH/DELETE /promos[/:id]` — manage promo code records `{code,percent?,amount?,validFrom,validTo,active}`.
+- `PATCH /bookings/:id` — modify dates, room assignment, adults or children on Pending/Confirmed bookings only; availability and paid-total checks apply.
+- `GET /bookings/:id/history` — immutable-style status history entries with actor and timestamp.
+- `GET /invoices` — invoice snapshots.
+- `GET /audit-logs?entity=booking&action=booking.created&limit=100` — Super Admin/Manager audit trail.
+- `GET /notifications` — list queued notification records.
+- `POST /notifications` — Super Admin/Manager queue `{recipient,channel,subject,message}`; it does not send externally.
+- `POST /bookings/:id/check-in` — body `{earlyCheckIn?:boolean}`; optional configured early-arrival fee.
+- `POST /bookings/:id/check-out` — body `{lateCheckout?:boolean}`; optional configured late-departure fee.
+- `POST /bookings/:id/cancel` — cancellation status transition; configured notice window and cancellation percentage determine charge and automatic ledger refund.
+
+The Swagger document is served at `/api/docs`; this API reference is the complete human-readable route contract for the current prompt.
