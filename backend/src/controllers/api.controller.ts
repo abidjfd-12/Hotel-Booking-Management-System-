@@ -55,4 +55,9 @@ export class ApiController{
  staffGuestDocument=async(req:Request,res:Response)=>{const q=z.object({document:z.string().min(1).max(500)}).parse(req.body);res.status(201).json(await this.svc.addGuestDocument(req.params.id,q.document,req.user!.id))};
  guestInvoices=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new AppError(403,"Guest profile required");const s=await this.svc.rawState(),ids=new Set(s.bookings.filter(b=>b.guestId===req.user!.guestId).map(b=>b.id));res.json({data:s.invoices.filter(x=>ids.has(x.bookingId))})};
 
+
+ paymentReceipt=async(req:Request,res:Response)=>res.json(await this.svc.paymentReceipt(req.params.id));
+ guestPaymentReceipt=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new AppError(403,"Guest profile required");res.json(await this.svc.paymentReceipt(req.params.id,req.user.guestId))};
+ updateNotification=async(req:Request,res:Response)=>{const q=z.object({status:z.enum(["sent","failed"])}).parse(req.body);res.json(await this.svc.updateNotificationStatus(req.params.id,q.status,req.user!.id))};
+
 }
