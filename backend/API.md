@@ -62,6 +62,30 @@ Base URL: `http://localhost:4000/api`. All request bodies are JSON except CSV do
 - **Query:** `search?: string`, `page?: integer`, `limit?: integer (1–100)`.
 - **200 response:** paginated `RoomCategory[]`; category includes `id,name,description,baseRate,capacity,amenities:string[]`.
 
+### GET /amenities
+- **Auth / role:** Bearer; Super Admin, Manager, Receptionist (`rooms:read`).
+- **Query:** `search?: string`, `page?: integer`, `limit?: integer`.
+- **200 response:** paginated `Amenity[]`; each record is `{ id, name, description?, active }`.
+
+### POST /amenities
+- **Auth / role:** Bearer; Super Admin or Manager.
+- **Body:** `{ name: string (min 2), description?: string, active?: boolean }`.
+- **201 response:** created `Amenity`.
+- **Errors:** 400 validation; 401; 403; 409 duplicate amenity name.
+
+### PATCH /amenities/:id
+- **Auth / role:** Bearer; Super Admin or Manager.
+- **Path:** `id` amenity ID.
+- **Body:** partial `{ name?, description?, active? }`.
+- **200 response:** updated `Amenity`.
+- **Errors:** 400; 401; 403; 404; 409 duplicate name.
+
+### DELETE /amenities/:id
+- **Auth / role:** Bearer; Super Admin or Manager.
+- **Path:** `id` amenity ID.
+- **204 response:** empty body; amenity name is removed from room-category amenity lists.
+- **Errors:** 401; 403; 404.
+
 ### POST /room-categories
 - **Auth / role:** Bearer; Super Admin or Manager.
 - **Body:** `{ name: string, description: string, baseRate: positive number, capacity: positive integer, amenities: string[] }`.
