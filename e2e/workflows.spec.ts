@@ -68,8 +68,8 @@ test('admin creates a real walk-in stay from the front desk screen', async ({ pa
   await page.getByRole('button', { name: /walk-in guest/i }).click();
   await expect(page.getByLabel('Guest').locator('option[value="guest-1"]')).toBeAttached();
   await page.getByLabel('Guest').selectOption('guest-1');
-  await expect(page.getByLabel('Room').locator('option[value="room-40"]')).toBeAttached();
-  await page.getByLabel('Room').selectOption('room-40');
+  await expect(page.getByLabel('Room').locator('option[value="room-38"]')).toBeAttached();
+  await page.getByLabel('Room').selectOption('room-38');
   await page.getByLabel('Check-in').fill('2027-07-01');
   await page.getByLabel('Check-out').fill('2027-07-02');
   await page.getByLabel('Adults').fill('1');
@@ -103,7 +103,7 @@ test('guest can modify and cancel only their own reservation from My Stays', asy
   const session = await signup.json();
   const created = await request.post(`${apiBase}/guest/bookings`, {
     headers: { Authorization: `Bearer ${session.accessToken}` },
-    data: { roomId: 'room-40', checkIn: '2027-08-01', checkOut: '2027-08-03', adults: 2, children: 0 },
+    data: { roomId: 'room-39', checkIn: '2027-08-01', checkOut: '2027-08-03', adults: 2, children: 0 },
   });
   expect(created.status()).toBe(201);
 
