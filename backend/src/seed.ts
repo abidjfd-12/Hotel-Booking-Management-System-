@@ -9,5 +9,5 @@ const admin=state.users.find(x=>x.email==="admin@stayflow.test");if(admin)admin.
 const repository=new InMemoryHotelRepository(state);const snapshot=await repository.readState();
 if(!admin||!(await bcrypt.compare("ChangeMe123!",snapshot.users.find(x=>x.email==="admin@stayflow.test")!.passwordHash)))throw new Error("Seed admin credentials failed verification");
 console.log("STAYFLOW seed initialized in memory.");
-console.log(JSON.stringify({categories:snapshot.categories.length,rooms:snapshot.rooms.length,guests:snapshot.guests.length,bookings:snapshot.bookings.length,payments:snapshot.payments.length,currency:snapshot.settings.currency,admin:"admin@stayflow.test",password:"ChangeMe123!"},null,2));
+console.log(JSON.stringify({categories:snapshot.categories.length,amenities:snapshot.amenities.length,rooms:snapshot.rooms.length,guests:snapshot.guests.length,bookings:snapshot.bookings.length,payments:snapshot.payments.length,currency:snapshot.settings.currency,admin:"admin@stayflow.test",password:"ChangeMe123!"},null,2));
 console.log("This command validates the in-memory seed only; no persistent storage is configured in Prompt 1.");
