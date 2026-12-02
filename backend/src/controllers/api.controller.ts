@@ -37,4 +37,7 @@ export class ApiController{
  guestBookings=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new (await import("../utils/errors.js")).AppError(403,"Guest profile required");res.json({data:await this.svc.guestBookings(req.user.guestId)})};
  guestCreateBooking=async(req:Request,res:Response)=>{if(!req.user?.guestId)throw new (await import("../utils/errors.js")).AppError(403,"Guest profile required");const input=z.object({roomIds:z.array(z.string()).min(1).optional(),roomId:z.string().optional(),checkIn:date,checkOut:date,adults:z.number().int().positive().default(1),children:z.number().int().nonnegative().default(0),source:z.string().optional(),promoCode:z.string().optional()}).refine(x=>x.roomIds?.length||x.roomId,{message:"roomId or roomIds required"}).parse(req.body);res.status(201).json(await this.svc.createBooking({...input,guestId:req.user.guestId},req.user.id))};
 
+
+ availabilityCalendar=async(req:Request,res:Response)=>{const q=z.object({from:date,to:date,guests:z.coerce.number().int().positive().default(1),categoryId:z.string().optional()}).parse(req.query);const start=Date.parse(q.from+"T00:00:00Z"),end=Date.parse(q.to+"T00:00:00Z");if(end<start||end-start>31*86400000)throw badRequest("Calendar range must be 1 to 32 days");const days=[];for(let t=start;t<=end;t+=86400000){const a=new Date(t).toISOString().slice(0,10),b=new Date(t+86400000).toISOString().slice(0,10);days.push({date:a,rooms:await this.svc.availability(a,b,q.guests,q.categoryId)})}res.json({data:days})};
+
 }
