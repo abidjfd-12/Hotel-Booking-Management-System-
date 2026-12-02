@@ -244,7 +244,7 @@ Module middleware is applied after authentication. Role checks on guest self-ser
 
 ### POST /bookings/group
 - **Auth / role:** Bearer; Super Admin, Manager, Receptionist (`bookings:write`).
-- **Body:** same as POST /bookings; use roomIds for a multi-room group. A groupId is generated for a multi-room reservation if omitted.
+- **Body:** same as POST /bookings; use roomIds for a multi-room group. A groupId is generated for a multi-room reservation if omitted. In Prompt 1, a group reservation is represented by one booking record assigned to multiple rooms, not separate child booking records.
 - **201 response:** `Booking` with all assigned room IDs and groupId.
 - **Errors:** same as POST /bookings.
 
