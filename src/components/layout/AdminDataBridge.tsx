@@ -4,7 +4,7 @@ import { bookingStatus, type ApiBooking, type ApiBookingStatus } from '../../ser
 import { useBookingsQuery, useCategoriesQuery, useGuestsQuery, usePaymentsQuery, useRoomsQuery, useSettingsQuery } from '../../services/queries';
 
 const roomStatus=(s:string):'available'|'occupied'|'reserved'|'cleaning'|'maintenance'=>s==='Ready'?'available':s==='Occupied'?'occupied':s==='Cleaning'?'cleaning':s==='Blocked'?'maintenance':s==='Maintenance'?'maintenance':'available';
-const paymentMethod=(s:string):'Cash'|'Card'|'Bank'|'JazzCash'|'Easypaisa'=>({cash:'Cash',card:'Card',bank:'Bank',jazzcash:'JazzCash',easypaisa:'Easypaisa'} as const)[s as 'cash']||'Cash';
+const paymentMethod=(s:string):'Cash'|'Card'|'Bank'|'JazzCash'|'Easypaisa'=>({cash:'Cash',card:'Card',bank:'Bank',jazzcash:'JazzCash',easypaisa:'Easypaisa'} as Record<string,'Cash'|'Card'|'Bank'|'JazzCash'|'Easypaisa'>)[s]||'Cash';
 const mapBooking=(b:ApiBooking)=>({id:b.id,reference:b.reference,guestId:b.guestId,roomId:b.roomIds?.[0]||null,checkIn:b.checkIn,checkOut:b.checkOut,adults:b.adults,children:b.children,status:bookingStatus(b.status),total:b.total,paid:b.paid,source:(['Direct','Walk-in','OTA','Corporate'].includes(b.source)?b.source:'Direct') as 'Direct'|'Walk-in'|'OTA'|'Corporate',createdAt:b.createdAt,groupId:b.groupId,cancellationCharge:b.cancellationCharge,statusHistory:(b.history||[]).map(h=>({status:bookingStatus(h.to),at:h.at,note:h.note||''}))});
 
 export function AdminDataBridge(){
