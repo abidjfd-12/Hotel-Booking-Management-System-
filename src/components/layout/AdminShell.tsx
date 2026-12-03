@@ -84,7 +84,7 @@ export function AdminShell() {
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[76px] flex-col items-center border-r border-line bg-[#fbfbf7] py-5 lg:flex">
       <div className="mb-10 grid h-10 w-10 place-items-center rounded-xl bg-forest-800 font-display text-xl text-white">S</div>
       <nav aria-label="Admin navigation" className="flex flex-1 flex-col gap-2">
-        {visibleLinks.map(link => <NavLink key={link.to} to={link.to} end={link.end} title={link.label} aria-label={link.label} className={({isActive}) => `grid h-11 w-11 place-items-center rounded-xl transition-colors ${isActive?'bg-forest-800 text-white shadow-sm':'text-muted hover:bg-forest-50 hover:text-forest-800'}`}><link.icon size={19}/></NavLink>)}
+        {visibleLinks.map(link => <NavLink key={link.to} to={link.to} end={link.end} title={link.label} aria-label={link.label} className={({isActive}) => `relative grid h-11 w-11 place-items-center rounded-xl transition-colors ${isActive?'text-white':'text-muted hover:bg-forest-50 hover:text-forest-800'}`}>{({isActive})=><>{isActive&&<motion.span layoutId="admin-sidebar-active" className="absolute inset-0 rounded-xl bg-forest-800" transition={reduceMotion?{duration:0}:{type:'spring',stiffness:380,damping:32}}/>}<link.icon size={19} className="relative z-10"/></>}</NavLink>)}
       </nav>
       <button type="button" title="View as Guest" aria-label="View as Guest" onClick={viewAsGuest} className="mt-3 grid h-11 w-11 place-items-center rounded-xl text-muted hover:bg-forest-50 hover:text-forest-800"><LogOut size={19}/></button>
     </aside>
@@ -108,6 +108,7 @@ export function AdminShell() {
           </div>
           <div className="hidden text-right sm:block"><p className="text-xs font-bold">{admin?.name||'Demo Admin'}</p><p className="text-[10px] text-muted">{admin?.role||'Hotel Administrator'}</p></div>
           <div className="grid h-9 w-9 place-items-center rounded-full bg-forest-100 text-forest-800" aria-label="Administrator profile"><UserRound size={18}/></div>
+          <button type="button" onClick={viewAsGuest} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-white px-3 text-xs font-semibold text-forest-800 transition hover:scale-[1.02] hover:bg-forest-50 active:scale-[.97]" aria-label="View as Guest"><LogOut size={15}/><span className="hidden sm:inline">View as Guest</span></button>
         </div>
       </header>
 
