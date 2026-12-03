@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - portfolio-demo-v2
   workflow_dispatch:
 
 permissions:
