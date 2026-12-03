@@ -106,7 +106,7 @@ export function AdminShell() {
 
       <nav aria-label="Desktop admin navigation" className="sticky top-[68px] z-10 hidden border-b border-line/80 bg-[#fbfbf7]/95 px-4 py-2 backdrop-blur-xl lg:block sm:px-6">
         <div className="mx-auto flex max-w-[1600px] items-center gap-1 overflow-x-auto">
-          {visibleLinks.map(link => <NavLink key={link.to} to={link.to} end={link.end} className={({isActive}) => `relative inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors duration-200 ${isActive?'bg-forest-800 text-white shadow-sm':'text-muted hover:bg-forest-50 hover:text-forest-900'}`}><link.icon size={15}/>{link.label}{<motion.span layoutId="admin-nav-active" className={`absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full ${'bg-current'}`} transition={reduceMotion?{duration:0}:{type:'spring',stiffness:420,damping:34}}/>}</NavLink>)}
+          {visibleLinks.map(link => <NavLink key={link.to} to={link.to} end={link.end} className={({isActive}) => `relative inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-xs font-semibold transition-all duration-200 ${isActive?'bg-forest-800 text-white shadow-sm':'text-muted hover:bg-forest-50 hover:text-forest-900'}`}>{({isActive})=><><link.icon size={15}/>{link.label}{isActive&&<motion.span layoutId="admin-nav-active" className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-current" transition={reduceMotion?{duration:0}:{type:'spring',stiffness:420,damping:34}}/>}</>}</NavLink>)}
         </div>
       </nav>
 
