@@ -81,15 +81,7 @@ export function AdminShell() {
   };
 
   return <div className="min-h-screen overflow-x-clip bg-ivory text-ink">
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[76px] flex-col items-center border-r border-line bg-[#fbfbf7] py-5 lg:flex">
-      <div className="mb-10 grid h-10 w-10 place-items-center rounded-xl bg-forest-800 font-display text-xl text-white">S</div>
-      <nav aria-label="Admin navigation" className="flex flex-1 flex-col gap-2">
-        {visibleLinks.map(link => <NavLink key={link.to} to={link.to} end={link.end} title={link.label} aria-label={link.label} className={({isActive}) => `relative grid h-11 w-11 place-items-center rounded-xl transition-colors ${isActive?'text-white':'text-muted hover:bg-forest-50 hover:text-forest-800'}`}>{({isActive})=><>{isActive&&<motion.span layoutId="admin-sidebar-active" className="absolute inset-0 rounded-xl bg-forest-800" transition={reduceMotion?{duration:0}:{type:'spring',stiffness:380,damping:32}}/>}<link.icon size={19} className="relative z-10"/></>}</NavLink>)}
-      </nav>
-      <button type="button" title="View as Guest" aria-label="View as Guest" onClick={viewAsGuest} className="mt-3 grid h-11 w-11 place-items-center rounded-xl text-muted hover:bg-forest-50 hover:text-forest-800"><LogOut size={19}/></button>
-    </aside>
-
-    <div className="lg:pl-[76px]">
+    <div>
       <header className="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-3 border-b border-line/80 bg-[#fbfbf7]/95 px-3 backdrop-blur-xl sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <button ref={menuButtonRef} type="button" onClick={() => setDrawerOpen(v => !v)} aria-label={drawerOpen?'Close admin navigation':'Open admin navigation'} aria-expanded={drawerOpen} aria-controls="admin-mobile-drawer" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-forest-900 hover:bg-forest-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-600 lg:hidden">
@@ -111,6 +103,12 @@ export function AdminShell() {
           <button type="button" onClick={viewAsGuest} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-white px-3 text-xs font-semibold text-forest-800 transition hover:scale-[1.02] hover:bg-forest-50 active:scale-[.97]" aria-label="View as Guest"><LogOut size={15}/><span className="hidden sm:inline">View as Guest</span></button>
         </div>
       </header>
+
+      <nav aria-label="Desktop admin navigation" className="sticky top-[68px] z-10 hidden border-b border-line/80 bg-[#fbfbf7]/95 px-6 py-2 backdrop-blur-xl lg:block">
+        <div className="mx-auto flex max-w-[1600px] items-center gap-1 overflow-x-auto">
+          {visibleLinks.map(link => <NavLink key={link.to} to={link.to} end={link.end} className={({isActive}) => `inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors ${isActive?'bg-forest-800 text-white':'text-muted hover:bg-forest-50 hover:text-forest-900'}`}><link.icon size={15}/>{link.label}</NavLink>)}
+        </div>
+      </nav>
 
       {showSearch&&<div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/35 p-4 pt-[12vh]" onClick={() => setShowSearch(false)}><section role="dialog" aria-modal="true" aria-label="Search hotel records" className="w-full max-w-xl rounded-2xl border border-line bg-white p-4 shadow-2xl" onClick={e => e.stopPropagation()}><div className="flex items-center gap-2"><Search size={17}/><input autoFocus value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="Search bookings, guests or rooms…" className="min-w-0 flex-1 bg-transparent p-2 text-sm outline-none"/><button type="button" onClick={() => setShowSearch(false)} className="min-h-11 rounded-lg px-2 text-xs text-muted">Close</button></div>{searchTerm.trim().length>1&&<div className="mt-3 max-h-[55vh] space-y-3 overflow-auto">{bookingSearch.data?.data.map(b=><button type="button" key={b.id} onClick={() => {setShowSearch(false);nav('/admin/reservations')}} className="block min-h-11 w-full rounded-lg p-2 text-left hover:bg-sand"><b className="text-xs">{b.reference}</b><p className="text-[11px] text-muted">Reservation · {b.status}</p></button>)}{guestSearch.data?.data.map(g=><button type="button" key={g.id} onClick={() => {setShowSearch(false);nav('/admin/guests')}} className="block min-h-11 w-full rounded-lg p-2 text-left hover:bg-sand"><b className="text-xs">{g.name}</b><p className="text-[11px] text-muted">Guest · {g.email}</p></button>)}{roomSearch.data?.data.map(r=><button type="button" key={r.id} onClick={() => {setShowSearch(false);nav('/admin/rooms')}} className="block min-h-11 w-full rounded-lg p-2 text-left hover:bg-sand"><b className="text-xs">Room {r.number}</b><p className="text-[11px] text-muted">Room · {r.status}</p></button>)}{bookingSearch.isLoading||guestSearch.isLoading||roomSearch.isLoading?<p className="p-2 text-xs text-muted">Searching…</p>:null}{!bookingSearch.data?.data.length&&!guestSearch.data?.data.length&&!roomSearch.data?.data.length&&!bookingSearch.isLoading&&!guestSearch.isLoading&&!roomSearch.isLoading?<p className="p-2 text-xs text-muted">No matching records.</p>:null}</div>}</section></div>}
 
