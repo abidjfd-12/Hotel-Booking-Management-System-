@@ -5,7 +5,7 @@ html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 body{overflow-x:hidden}
 
-/* Public guest site: tablet uses the compact menu, desktop uses header links. */
+/* Public guest site: desktop navigation is header-only. */
 @media (min-width: 768px) and (max-width: 1023px) {
   header:has(button[aria-controls="guest-mobile-drawer"]) nav[aria-label="Guest navigation"],
   header:has(button[aria-controls="guest-mobile-drawer"]) > div > div:nth-of-type(2) {
