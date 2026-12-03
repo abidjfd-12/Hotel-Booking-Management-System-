@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, CircleUserRound, CreditCard, KeyRound, MapPin, Minus, Plus, Search, ShieldCheck, Sparkles, Users, WalletCards } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, CircleUserRound, CreditCard, KeyRound, MapPin, Menu, Minus, Plus, Search, ShieldCheck, Sparkles, Users, WalletCards, X } from 'lucide-react';
 import { addDays, differenceInCalendarDays, format, isBefore, parseISO, startOfDay } from 'date-fns';
 import { useHotelStore } from '../store/useHotelStore';
 import { Button, Input, Select, Badge, EmptyState, Tabs } from '../components/ui';
