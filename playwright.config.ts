@@ -8,12 +8,12 @@ export default defineConfig({
   projects: [
     {
       name: 'api',
-      testMatch: /workflows\\.spec\\.ts/,
+      testMatch: 'workflows.spec.ts',
       use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:4173' },
     },
     {
       name: 'demo',
-      testMatch: /auth\\.spec\\.ts/,
+      testMatch: 'auth.spec.ts',
       use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:4174' },
     },
   ],
