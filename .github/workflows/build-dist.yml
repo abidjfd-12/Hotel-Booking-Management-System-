@@ -1,4 +1,4 @@
-name: Build STAYFLOW dist ZIP
+name: Build STAYFLOW dist ZIP # latest guest header build
 
 on:
   push:
