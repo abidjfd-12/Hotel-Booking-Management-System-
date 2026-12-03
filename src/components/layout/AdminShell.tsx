@@ -73,11 +73,11 @@ export function AdminShell() {
     };
   }, [drawerOpen]);
 
-  const viewAsGuest = async () => {
+  const viewAsGuest = () => {
     useHotelStore.setState({ admin: null });
     setDrawerOpen(false);
-    if (import.meta.env.VITE_DEMO_MODE !== 'true') await apiLogout();
     nav('/');
+    if (import.meta.env.VITE_DEMO_MODE !== 'true') void apiLogout();
   };
 
   return <div className="min-h-screen overflow-x-clip bg-ivory text-ink">
