@@ -1,3 +1,4 @@
+# Demo mode and responsive navigation verification is enabled for this project.
 name: Frontend Prompt 2 verification
 on:
   push:
