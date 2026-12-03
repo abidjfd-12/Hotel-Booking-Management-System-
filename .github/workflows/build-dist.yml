@@ -1,0 +1,31 @@
+name: Build STAYFLOW dist ZIP
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Package dist
+        run: cd dist && zip -r ../STAYFLOW-dist.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: STAYFLOW-dist
+          path: STAYFLOW-dist.zip
+          if-no-files-found: error
+          retention-days: 7
