@@ -82,7 +82,7 @@ export function AdminShell() {
 
   return <div className="min-h-screen overflow-x-clip bg-ivory text-ink">
     <div>
-      <header className="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-3 border-b border-line/80 bg-[#fbfbf7]/95 px-3 backdrop-blur-xl sm:px-6">
+      <header className="sticky top-0 z-20 flex min-h-[68px] flex-wrap items-center justify-between gap-x-3 gap-y-0 border-b border-line/80 bg-[#fbfbf7]/95 px-3 backdrop-blur-xl sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <button ref={menuButtonRef} type="button" onClick={() => setDrawerOpen(v => !v)} aria-label={drawerOpen?'Close admin navigation':'Open admin navigation'} aria-expanded={drawerOpen} aria-controls="admin-mobile-drawer" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-forest-900 hover:bg-forest-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-600 lg:hidden">
             <span className="relative h-5 w-5"><motion.span className="absolute left-0 top-1 block h-0.5 w-5 bg-current" animate={drawerOpen?{y:7,rotate:45}:{y:0,rotate:0}} transition={{duration:reduceMotion?0:.2}}/><motion.span className="absolute left-0 top-2.5 block h-0.5 w-5 bg-current" animate={{opacity:drawerOpen?0:1}} transition={{duration:reduceMotion?0:.15}}/><motion.span className="absolute left-0 top-4 block h-0.5 w-5 bg-current" animate={drawerOpen?{y:-7,rotate:-45}:{y:0,rotate:0}} transition={{duration:reduceMotion?0:.2}}/></span>
@@ -93,8 +93,8 @@ export function AdminShell() {
           </div>
         </div>
         <button type="button" onClick={() => setShowSearch(true)} className="hidden items-center gap-2 rounded-full border border-line bg-white px-3 py-2 text-xs text-muted hover:border-forest-300 lg:flex"><Search size={14}/> Search bookings, guests or rooms <kbd className="ml-3 rounded bg-sand px-1.5 py-0.5">⌘ K</kbd></button>
-        <nav aria-label="Desktop admin navigation" className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto px-1 lg:flex">
-          {visibleLinks.map(link => <NavLink key={link.to} to={link.to} end={link.end} className={({isActive}) => `relative inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-semibold transition-all duration-200 ${isActive?'bg-forest-800 text-white shadow-sm':'text-muted hover:bg-forest-50 hover:text-forest-900'}`}>{({isActive})=><><link.icon size={14}/><span>{link.label}</span>{isActive&&<motion.span layoutId="admin-nav-active" className="absolute inset-x-2 -bottom-0.5 h-0.5 rounded-full bg-current" transition={reduceMotion?{duration:0}:{type:'spring',stiffness:420,damping:34}}/>}</>}</NavLink>)}
+        <nav aria-label="Desktop admin navigation" className="order-last hidden basis-full items-center justify-center gap-1 overflow-x-auto border-t border-line/70 py-2 lg:flex">
+          {visibleLinks.map(link => <NavLink key={link.to} to={link.to} end={link.end} className={({isActive}) => `relative isolate inline-flex min-h-10 shrink-0 items-center gap-1.5 overflow-hidden rounded-xl px-3 text-[11px] font-semibold transition-colors duration-200 ${isActive?'text-white':'text-muted hover:bg-forest-50 hover:text-forest-900'}`}>{({isActive})=><>{isActive&&<motion.span layoutId="admin-nav-active" className="absolute inset-0 -z-10 rounded-xl bg-forest-800 shadow-sm" transition={reduceMotion?{duration:0}:{type:'spring',stiffness:420,damping:34}}/>}<link.icon size={14}/><span>{link.label}</span></>}</NavLink>)}
         </nav>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <div className="relative">
