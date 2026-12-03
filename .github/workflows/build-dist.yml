@@ -1,4 +1,4 @@
-name: Build STAYFLOW dist ZIP # responsive navigation verification # latest guest header build
+name: Build STAYFLOW dist ZIP # navigation refresh # responsive navigation verification # latest guest header build
 
 on:
   push:
