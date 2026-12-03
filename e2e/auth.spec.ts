@@ -2,21 +2,21 @@ import { test, expect } from '@playwright/test';
 
 test('demo mode opens the admin dashboard without login', async ({ page }) => {
   await page.goto('/admin');
-  await expect(page).toHaveURL(/\\/admin$/);
+  await expect(page).toHaveURL(/admin$/);
   await expect(page.getByText('Demo Admin')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('link', { name: 'Operations' })).toBeVisible();
 });
 
 test('/admin/login redirects to the demo dashboard', async ({ page }) => {
   await page.goto('/admin/login');
-  await expect(page).toHaveURL(/\\/admin$/);
+  await expect(page).toHaveURL(/admin$/);
   await expect(page.getByText('Demo Admin')).toBeVisible();
 });
 
 test('guest can switch to admin and admin can return to guest', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'View as Admin' }).click();
-  await expect(page).toHaveURL(/\\/admin$/);
+  await expect(page).toHaveURL(/admin$/);
   await page.getByRole('button', { name: 'View as Guest' }).first().click();
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('link', { name: /stayflow/i }).first()).toBeVisible();
