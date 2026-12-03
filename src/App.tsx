@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, Link } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminShell } from './components/layout/AdminShell';
 import { Login } from './pages/Login';
 import { Operations } from './pages/Operations';
@@ -16,6 +16,12 @@ function Guard() {
   const admin = useHotelStore(s => s.admin);
   return admin && roleAccess[admin.role] ? <AdminShell /> : <Navigate to={admin?.role==='Guest'?'/guest/stays':'/admin/login'} replace />;
 }
+function AdminLoginRoute() {
+  const admin = useHotelStore(s => s.admin);
+  return import.meta.env.VITE_DEMO_MODE === 'true' && admin?.role === 'Super Admin'
+    ? <Navigate to="/admin" replace />
+    : <Login />;
+}
 export default function App() {
   return <QueryClientProvider client={queryClient}><BrowserRouter><Routes>
     <Route path="/" element={<GuestHome />} />
@@ -25,7 +31,7 @@ export default function App() {
     <Route path="/guest/stays" element={<GuestStays />} />
     <Route path="/guest/account" element={<GuestAccount />} />
     <Route path="/guest/find" element={<FindBooking />} />
-    <Route path="/admin/login" element={<Login />} />
+    <Route path="/admin/login" element={<AdminLoginRoute />} />
     <Route path="/admin" element={<Guard />}>
       <Route index element={<RequirePermission permission="operations"><Operations /></RequirePermission>} />
       <Route path="reservations" element={<RequirePermission permission="reservations"><EnhancedReservationsPage /></RequirePermission>} />
