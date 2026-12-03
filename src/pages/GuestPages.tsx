@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, CircleUserRound, CreditCard, KeyRound, MapPin, Minus, Plus, Search, ShieldCheck, Sparkles, Users, WalletCards } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, CircleUserRound, CreditCard, KeyRound, MapPin, Menu, Minus, Plus, Search, ShieldCheck, Sparkles, Users, WalletCards, X } from 'lucide-react';
 import { addDays, differenceInCalendarDays, format, isBefore, parseISO, startOfDay } from 'date-fns';
 import { useHotelStore } from '../store/useHotelStore';
 import { Button, Input, Select, Badge, EmptyState, Tabs } from '../components/ui';
@@ -16,7 +16,49 @@ const photos=[
  'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=1200',
  'https://images.unsplash.com/photo-1590490360182-c33d57733427?w=1200'
 ];
-function GuestHeader(){const session=restore(),nav=useNavigate();return <header className="sticky top-0 z-30 border-b border-line bg-[#fbfbf7]/95 backdrop-blur"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8"><Link to="/" className="font-display text-2xl tracking-tight text-forest-900">stayflow<span className="text-forest-500">.</span></Link><nav className="flex items-center gap-3 text-xs font-semibold sm:gap-6"><Link className="hidden text-muted hover:text-forest-800 sm:block" to="/#rooms">Our rooms</Link><Link className="text-muted hover:text-forest-800" to="/guest/stays">My stays</Link><Link to="/guest/find" className="rounded-full border border-line bg-white px-3 py-2 text-forest-800 hover:bg-forest-50">Find booking</Link>{session?.role==='Guest'?<button onClick={async()=>{await apiLogout();useHotelStore.setState({admin:null});nav('/');}} className="text-muted hover:text-forest-800">Sign out</button>:<Link to="/guest/account" className="text-muted hover:text-forest-800">Guest sign in</Link>}<Link to="/admin/login" className="hidden text-muted sm:block">Staff</Link></nav></div></header>}
+function GuestHeader(){
+ const session=restore(),nav=useNavigate(),location=useLocation(),reduceMotion=useReducedMotion();
+ const [menuOpen,setMenuOpen]=useState(false);
+ const drawerRef=useRef<HTMLElement>(null),menuButtonRef=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{setMenuOpen(false)},[location.pathname]);
+ useEffect(()=>{
+  if(!menuOpen)return;
+  const previous=document.activeElement as HTMLElement|null,oldOverflow=document.body.style.overflow;
+  document.body.style.overflow='hidden';
+  drawerRef.current?.querySelector<HTMLElement>('a,button:not([disabled])')?.focus();
+  const onKeyDown=(event:KeyboardEvent)=>{
+   if(event.key==='Escape'){event.preventDefault();setMenuOpen(false);return;}
+   if(event.key!=='Tab'||!drawerRef.current)return;
+   const items=Array.from(drawerRef.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled])'));
+   if(!items.length)return;
+   const first=items[0],last=items[items.length-1];
+   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+  };
+  document.addEventListener('keydown',onKeyDown);
+  return ()=>{document.removeEventListener('keydown',onKeyDown);document.body.style.overflow=oldOverflow;previous?.focus();};
+ },[menuOpen]);
+ const close=()=>setMenuOpen(false);
+ const guestLinks=[{to:'/#rooms',label:'Our Rooms',end:false},{to:'/guest/stays',label:'My Stays',end:false},{to:'/guest/find',label:'Find Booking',end:false}];
+ const navLink=(to:string,label:string)=><NavLink key={to} to={to} className={({isActive})=>`relative rounded-full px-4 py-3 text-xs font-semibold transition-colors hover:text-forest-900 ${isActive?'text-forest-900':'text-muted'}`}>{({isActive})=><>{label}{isActive&&<motion.span layoutId="guest-nav-active" className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-forest-700" transition={reduceMotion?{duration:0}:{type:'spring',stiffness:380,damping:32}}/>}</>}</NavLink>;
+ return <header className="sticky top-0 z-40 border-b border-line bg-[#fbfbf7]/95 backdrop-blur">
+  <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+   <Link to="/" className="font-display text-2xl tracking-tight text-forest-900">stayflow<span className="text-forest-500">.</span></Link>
+   <nav aria-label="Guest navigation" className="hidden items-center gap-1 lg:flex">{guestLinks.map(item=>navLink(item.to,item.label))}</nav>
+   <div className="hidden items-center gap-3 lg:flex">
+    {session?.role==='Guest'?<button onClick={async()=>{await apiLogout();useHotelStore.setState({admin:null});nav('/');}} className="min-h-11 rounded-full px-4 text-xs font-semibold text-muted hover:bg-sand">Sign Out</button>:<Link to="/guest/account" className="inline-flex min-h-11 items-center rounded-full px-4 text-xs font-semibold text-muted hover:bg-sand">Guest Sign In</Link>}
+    <Link to="/admin" className="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-4 text-xs font-semibold text-forest-800 hover:bg-forest-50">View as Admin</Link>
+    <Link to="/rooms" className="inline-flex min-h-11 items-center rounded-full bg-forest-800 px-5 text-xs font-bold text-white hover:bg-forest-700">Book Now</Link>
+   </div>
+   <button ref={menuButtonRef} type="button" className="grid h-11 w-11 place-items-center rounded-xl text-forest-900 hover:bg-forest-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-600 lg:hidden" aria-label={menuOpen?'Close navigation menu':'Open navigation menu'} aria-expanded={menuOpen} aria-controls="guest-mobile-drawer" onClick={()=>setMenuOpen(v=>!v)}>
+    <span className="relative h-5 w-5"><motion.span className="absolute left-0 top-1 block h-0.5 w-5 bg-current" animate={menuOpen?{y:7,rotate:45}:{y:0,rotate:0}} transition={{duration:reduceMotion?0:.2}}/><motion.span className="absolute left-0 top-2.5 block h-0.5 w-5 bg-current" animate={{opacity:menuOpen?0:1,scaleX:menuOpen?0:1}} transition={{duration:reduceMotion?0:.15}}/><motion.span className="absolute left-0 top-4 block h-0.5 w-5 bg-current" animate={menuOpen?{y:-7,rotate:-45}:{y:0,rotate:0}} transition={{duration:reduceMotion?0:.2}}/></span>
+   </button>
+  </div>
+  <AnimatePresence>
+   {menuOpen&&<><motion.button type="button" aria-label="Close navigation backdrop" className="fixed inset-0 z-40 cursor-default bg-ink/35 backdrop-blur-[2px] lg:hidden" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:reduceMotion?0:.25}} onClick={close}/><motion.aside ref={drawerRef} id="guest-mobile-drawer" role="dialog" aria-modal="true" aria-label="Guest navigation" className="fixed inset-y-0 right-0 z-50 flex w-[min(86vw,360px)] flex-col bg-[#fbfbf7] p-6 shadow-2xl lg:hidden" initial={{x:'100%'}} animate={{x:0}} exit={{x:'100%'}} transition={{duration:reduceMotion?0:.25,ease:'easeOut'}}><div className="flex items-center justify-between border-b border-line pb-5"><span className="font-display text-2xl text-forest-900">stayflow<span className="text-forest-500">.</span></span><button type="button" aria-label="Close navigation menu" onClick={close} className="grid h-11 w-11 place-items-center rounded-xl hover:bg-sand"><X size={20}/></button></div><nav className="mt-7 flex flex-col gap-2" aria-label="Mobile guest navigation">{guestLinks.map((item,index)=><motion.div key={item.to} initial={reduceMotion?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:reduceMotion?0:index*.04}}><NavLink to={item.to} onClick={close} className={({isActive})=>`flex min-h-12 items-center rounded-xl px-4 text-sm font-semibold ${isActive?'bg-forest-50 text-forest-900':'text-muted hover:bg-sand'}`}>{item.label}</NavLink></motion.div>)}</nav><div className="mt-auto grid gap-3 border-t border-line pt-6">{session?.role==='Guest'?<button type="button" onClick={async()=>{close();await apiLogout();useHotelStore.setState({admin:null});nav('/');}} className="min-h-12 rounded-xl px-4 text-left text-sm font-semibold text-muted hover:bg-sand">Sign Out</button>:<Link onClick={close} to="/guest/account" className="flex min-h-12 items-center rounded-xl px-4 text-sm font-semibold text-muted hover:bg-sand">Guest Sign In</Link>}<Link onClick={close} to="/admin" className="flex min-h-12 items-center rounded-xl border border-line bg-white px-4 text-sm font-semibold text-forest-800">View as Admin</Link><Link onClick={close} to="/rooms" className="flex min-h-12 items-center justify-center rounded-xl bg-forest-800 px-4 text-sm font-bold text-white">Book Now</Link></div></motion.aside></>}
+  </AnimatePresence>
+ </header>
+}
 function GuestFooter(){return <footer className="border-t border-line bg-[#fbfbf7] px-6 py-8 text-center text-xs text-muted">Stayflow Grand Hotel · A considered stay, from arrival to departure.</footer>}
 function useCatalog(){const checkIn=today(),checkOut=format(addDays(new Date(),2),'yyyy-MM-dd');const categories=useQuery({queryKey:['publicRoomCategories'],queryFn:()=>hotelApi.categories()});const available=useQuery({queryKey:['publicHomeAvailability',checkIn,checkOut],queryFn:()=>hotelApi.availability({checkIn,checkOut,guests:2})});return (categories.data?.data||[]).map((c,i)=>({category:{...c,image:photos[i%photos.length]},rooms:(available.data?.data||[]).filter(r=>r.categoryId===c.id),photo:photos[i%photos.length]}));}
 export function GuestHome(){
