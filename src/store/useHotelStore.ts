@@ -24,7 +24,6 @@ interface HotelState {
   setSearch: (value: string) => void;
   toast: (message: Omit<ToastMessage, 'id'>) => void;
   removeToast: (id: string) => void;
-  enterDemoAdmin: () => void;
 }
 
 export const useHotelStore = create<HotelState>((set) => ({
@@ -51,7 +50,6 @@ export const useHotelStore = create<HotelState>((set) => ({
   search: '',
   toasts: [],
   admin: null,
-  enterDemoAdmin: () => set({ admin: { name: 'Demo Admin', role: 'Super Admin' } }),
   selectRoom: (id) => set({ selectedRoomId: id }),
   setDrawer: (open) => set({ drawerOpen: open }),
   setFloor: (floor) => set({ filterFloor: floor }),
