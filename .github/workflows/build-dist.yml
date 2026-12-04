@@ -3,6 +3,7 @@ name: Build STAYFLOW dist ZIP
 on:
   push:
     branches:
+      - main
       - portfolio-demo-v2
   workflow_dispatch:
 
