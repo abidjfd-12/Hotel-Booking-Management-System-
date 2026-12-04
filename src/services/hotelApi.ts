@@ -25,7 +25,7 @@ export const hotelApi = {
   roomBlocks:(signal?:AbortSignal)=>api<{data:ApiRoomBlock[]}>('/room-blocks',{signal}),
   createRoomBlock:(body:{roomId:string;startDate:string;endDate:string;reason:string})=>api<ApiRoomBlock>('/room-blocks',{method:'POST',body:JSON.stringify(body),retry:false}),
   deleteRoomBlock:(id:string)=>api<void>(`/room-blocks/${idPath(id)}`,{method:'DELETE',retry:false}),
-  rooms:(signal?:AbortSignal)=>api<Page<ApiRoom>>('/rooms',{signal}),
+  rooms:(signal?:AbortSignal)=>api<Page<ApiRoom>>('/rooms?limit=100',{signal}),
   bookings:(v:{search?:string;status?:string;page?:number;limit?:number}={},signal?:AbortSignal)=>api<Page<ApiBooking>>(`/bookings?${qs(v)}`,{signal}),
   guests:(v:{search?:string;page?:number;limit?:number}={},signal?:AbortSignal)=>api<Page<ApiGuest>>(`/guests?${qs(v)}`,{signal}),
   payments:(v:{search?:string;page?:number;limit?:number}={},signal?:AbortSignal)=>api<Page<ApiPayment>>(`/payments?${qs(v)}`,{signal}),

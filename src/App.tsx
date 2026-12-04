@@ -17,10 +17,7 @@ function Guard() {
   return admin && roleAccess[admin.role] ? <AdminShell /> : <Navigate to={admin?.role==='Guest'?'/guest/stays':'/admin/login'} replace />;
 }
 function AdminLoginRoute() {
-  const admin = useHotelStore(s => s.admin);
-  return import.meta.env.VITE_DEMO_MODE === 'true' && admin?.role === 'Super Admin'
-    ? <Navigate to="/admin" replace />
-    : <Login />;
+  return <Login />;
 }
 export default function App() {
   return <QueryClientProvider client={queryClient}><BrowserRouter><Routes>

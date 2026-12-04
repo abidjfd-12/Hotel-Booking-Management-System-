@@ -1,163 +1,123 @@
-# STAYFLOW — Hotel Booking Management System
+# STAYFLOW
 
-Phase 1, Phase 2 and Phase 3 frontend source. This project is a frontend-only React application using realistic demo data. Operational demo changes persist in the current browser's local storage; no backend, external payment processor, email provider, or shared database is connected.
+Hotel booking and operations management application.
 
-## Stack
+## Project structure
 
-- React 18 + TypeScript 5 + Vite 5
-- Tailwind CSS 3
-- React Router 6
-- Zustand 5 for shared state
-- Framer Motion
-- lucide-react
-- date-fns
-- Recharts
+- `src/` React + TypeScript frontend.
+- `src/components/layout/AdminShell.tsx` Admin navigation shell. Desktop uses the animated horizontal navigation header. Mobile uses the animated sidebar drawer.
+- `src/pages/GuestPages.tsx` Public guest website and its responsive navigation. Desktop uses the horizontal header. Android and other mobile widths use the animated navigation drawer.
+- `src/services/` API client, authentication and query hooks.
+- `src/store/` Shared client-side UI state.
+- `backend/` Express + TypeScript API, booking services, authentication, repository adapters and tests.
+- `e2e/` Playwright browser workflow tests.
+- `.github/workflows/` CI and deployment build workflows.
 
-## Run
+## Technology
+
+Frontend: React 18, TypeScript, Vite, Tailwind CSS, React Router, Zustand, TanStack Query and Framer Motion.
+
+Backend: Node.js, Express, TypeScript, PostgreSQL, JWT, Zod and Vitest.
+
+## Requirements
+
+- Node.js 20 or newer.
+- npm.
+- PostgreSQL for persistent backend use. The backend can use its in-memory repository for local development when `DATABASE_URL` is not configured.
+
+## Run the frontend
 
 ```bash
 npm install
+cp .env.example .env
 npm run dev
 ```
 
-Type checking and production build:
+Frontend environment:
+
+```env
+VITE_API_BASE_URL=http://localhost:4000/api
+```
+
+The frontend runs on the Vite development server, normally at `http://localhost:5173`.
+
+## Run the backend
+
+In a second terminal:
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+Set the required backend values in `backend/.env`. Use unique JWT secrets and configure `DATABASE_URL` when persistent storage is required.
+
+Then run:
+
+```bash
+npm run dev
+```
+
+The API normally runs at `http://localhost:4000`. API documentation is available at `http://localhost:4000/api/docs`, and the health endpoint is `http://localhost:4000/health`.
+
+## Quality checks
+
+Frontend:
 
 ```bash
 npm run typecheck
 npm run build
 ```
 
-Demo admin login:
+Backend:
 
-- Email: `admin@stayflow.test`
-- Password: `stayflow123`
+```bash
+cd backend
+npm test
+npm run build
+```
 
-## Main routes
+End-to-end browser tests:
 
-| Route | Purpose |
-|---|---|
-| `/` | Guest landing page, date/guest search and room discovery |
-| `/rooms` | Live date-aware room availability and category filters |
-| `/rooms/:categoryId` | Room category details and gallery |
-| `/reserve/:roomId` | Guest reservation stepper, pricing, promo and simulated payment |
-| `/guest/account` | Mock guest sign-in / demo profile creation |\n| `/guest/stays` | Guest stay lookup, details, cancellation, date changes and balance payment |
-| `/guest/find` | Booking reference + email/phone lookup |
-| `/admin/login` | Mock staff login |
-| `/admin` | Hotel Operations Canvas |
-| `/admin/availability` | Day / week / month room calendar |
-| `/admin/reservations` | Reservation list and five-step booking wizard |
-| `/admin/checkin` | Arrivals, ID verification, walk-in, upgrade, charges and checkout folio |
-| `/admin/rooms` | Room inventory and housekeeping status |
-| `/admin/guests` | Guest directory and profile drawer |
-| `/admin/payments` | Collections, balances, payment ledger and receipt print |
-| `/admin/reports` | Recharts summaries, source mix, CSV and print |
-| `/admin/workflows` | Group bookings, cancellations, refunds, category/room pricing and guest records |
-| `/admin/settings` | Hotel configuration, minimum stay, roles and notifications |
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
 
-## Frontend entities
+## Main application routes
 
-### RoomCategory
+| Route | Description |
+| --- | --- |
+| `/` | Public hotel home page |
+| `/rooms` | Room discovery and availability |
+| `/rooms/:categoryId` | Room category details |
+| `/reserve/:roomId` | Reservation flow |
+| `/guest/account` | Guest account and sign-in |
+| `/guest/stays` | Guest stay management |
+| `/guest/find` | Booking lookup |
+| `/admin/login` | Staff sign-in |
+| `/admin` | Hotel operations dashboard |
+| `/admin/reservations` | Reservation management |
+| `/admin/availability` | Availability calendar |
+| `/admin/checkin` | Check-in and check-out |
+| `/admin/rooms` | Room inventory |
+| `/admin/guests` | Guest management |
+| `/admin/payments` | Payment records |
+| `/admin/reports` | Reports |
+| `/admin/workflows` | Advanced hotel workflows |
+| `/admin/settings` | Hotel settings |
 
-`id`, `name`, `description`, `baseRate`, `capacity`, `amenities`, `image`
+## Navigation behavior
 
-### Room
+- Desktop Admin and Guest navigation use animated horizontal headers with an animated active-tab indicator.
+- Mobile navigation uses the slide-in sidebar drawer with backdrop, close button, Escape handling and focus management.
+- Navigation is responsive and does not expose a demo-only shortcut for bypassing staff authentication.
 
-`id`, `number`, `floor`, `categoryId`, `status`, `rate`, `capacity`, `notes`, `blockedUntil`, `weekendRate`, `seasonalRate`, `seasonStart`, `seasonEnd`
+## Backend and production notes
 
-### Guest
+The backend includes JWT authentication, role and permission middleware, request validation, hotel booking workflows, Swagger documentation, in-memory and PostgreSQL repository adapters, and automated tests.
 
-`id`, `name`, `email`, `phone`, `country`, `vip`, `blacklisted`, `notes`, `avatar`, `idDocumentName`
+Before production use, configure PostgreSQL, strong unique JWT secrets, the correct frontend origin, TLS, logging, backups and production seed settings. Review the backend security and deployment guidance in [backend/README.md](backend/README.md).
 
-### Booking
-
-`id`, `reference`, `guestId`, `roomId`, `checkIn`, `checkOut`, `adults`, `children`, `status`, `total`, `paid`, `source`, `createdAt`, `specialRequests`, `groupId`, `cancellationReason`, `cancellationCharge`, `statusHistory`
-
-### Payment
-
-`id`, `bookingId`, `amount`, `method`, `status`, `date`, `reference`, `relatedPaymentId`
-
-Refund ledger rows use a negative amount and `status: refunded`, so net collections are calculated correctly.
-
-### RoomBlock
-
-`id`, `roomId`, `startDate`, `endDate` (exclusive), `reason`
-
-### HotelSettings
-
-`hotelName`, `taxRate`, `checkInTime`, `checkOutTime`, `cancellationPolicy`, `notificationsEnabled`
-
-## Data relationships
-
-- A room belongs to one room category.
-- A booking belongs to one guest and optionally one room.
-- A group booking shares one `groupId` across multiple booking rows.
-- Payments and refunds belong to a booking.
-- A room block belongs to one room and reserves an exclusive date range.
-- Booking status history is embedded in each booking record.
-
-## Service and state architecture
-
-- `src/data/mockData.ts`: seed categories, rooms, guests, bookings and payments.
-- `src/services/hotelService.ts`: booking rules, overlap checks, status transitions and date-aware nightly rates.
-- `src/store/useHotelStore.ts`: shared Zustand state and business actions.
-- `src/pages/`: route-level screens.
-- `src/components/`: shared UI, admin shell, room canvas and room drawer.
-
-The Zustand store hydrates from browser local storage and saves operational changes on this device. It does not synchronize between devices or replace a server database. The ID document picker creates a local preview only; it does not upload a file.
-
-## Important business rules implemented
-
-- Check-out must be later than check-in.
-- Configured minimum stay is enforced when creating or moving reservations.
-- A room cannot have overlapping active reservations.
-- Room blocks cannot overlap active reservations or other room blocks.
-- Room capacity is checked before assignment.
-- Only valid booking status transitions are accepted.
-- Check-in requires a room assignment and a ready room.
-- Check-out moves the room to Cleaning.
-- Payment collection cannot exceed the current balance.
-- Refunds cannot exceed the booking's paid balance or the original transaction's remaining refundable amount.
-- Balance is always `total - paid`.
-- The `WELCOME10` promo code applies a 10% discount in the reservation wizard; configured tax is applied after discount.
-- Seasonal rates take precedence over weekend rates; weekend rates take precedence over the standard rate.
-
-## Mock-only limitations
-
-- Authentication is a demo credential check, not secure production authentication.
-- Role permissions hide navigation and guard frontend routes only. They are not a security boundary.
-- Payments, refunds, and invoice/receipt printing are simulations; no funds are moved.
-- Auto-cancellation runs only when an administrator presses the simulation button; it is not a background scheduler.
-- Guest ID documents are previewed locally and are not persisted or uploaded.
-- Operational demo state persists in this browser's local storage only; clearing browser storage removes it, and it is not shared across devices.
-- Email, SMS, WhatsApp, and OTA integrations are not connected.
-
-## Backend API (Prompt 1)
-
-A standalone Express + TypeScript backend now lives in [`/backend`](./backend/README.md). It includes JWT authentication, role/permission middleware, Zod request validation, Swagger UI, a repository-backed in-memory adapter, hotel booking workflows, seed data, tests and the full [API reference](./backend/API.md). Start it with `cd backend && npm install`, copy `.env.example` to `.env`, then run `npm run dev`. The API docs are served at `http://localhost:4000/api/docs`.
-
-The current adapter is process-local memory and resets on server restart. It is not yet a persistent production database; Prompt 3 is reserved for the database adapter. Payment and notification providers are not connected.
-
-## Phase 3 — Guest experience
-
-- Guest landing page with hotel photography, date search, guest count and room discovery.
-- Room category details with image gallery, amenities and room inventory.
-- Date-aware availability checks against active reservations and room blocks.
-- Reservation steps: stay dates/guest count, guest contact details, payment choice and confirmation voucher.
-- Promo code `WELCOME10` applies a 10% discount before configured tax.
-- Payment options: Pay at hotel, Card, JazzCash, Easypaisa and Bank transfer. Online payment is a local simulation; the test toggle can simulate a failed payment without charging money.
-- Guest area finds stays using the exact email + phone used for booking; individual booking lookup uses reference + email or phone.
-- Guest self-service includes mock sign-in/profile creation, booking detail, date change request (validated against availability), cancellation/refund estimate, online pre-check-in marker and simulated balance payment.
-- Confirmation displays a printable voucher and an email/SMS/WhatsApp message preview.
-- Guest bookings use the same Zustand store as the admin Operations Canvas and therefore appear immediately in admin screens during the current browser session.
-
-### Phase 3 mock-only limitations
-
-- No real identity verification, user password authentication, email/SMS/WhatsApp delivery, payment gateway or document upload is connected.
-- Guest lookup is a demonstration identity check using booking contact details, not secure account authentication.
-- Guest operational data persists in this browser's local storage across reloads, but is not shared across devices or stored in a server database.
-- Room photography uses remote Unsplash image URLs and requires an internet connection; local fallback photography is included as alternate remote URLs.
-
-
-## Data persistence and production-readiness notice
-
-Operational changes are saved in this browser's local storage so they survive a refresh on the same browser/device. This is not a shared database and provides no multi-device synchronization or backup. The demo admin login remains a hard-coded frontend credential and guest access still matches contact details; neither is secure authentication. Role checks remain client-side only. Payment, refund, and notification actions remain simulations and do not move money or deliver messages. Do not use this frontend demo to store real guest identity documents or operate a live hotel without a backend, server-side authorization, secure authentication, and payment/email integrations.
+Payment and notification provider integrations must be configured separately. Do not treat simulated or locally stored frontend state as a production payment, identity-verification or shared-data system.

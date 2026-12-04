@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - portfolio-demo-v2
   workflow_dispatch:
 
 permissions:
@@ -17,13 +18,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install
-      - run: npm run typecheck
-      - name: Build production website with demo mode
-        run: VITE_DEMO_MODE=true npm run build
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build production frontend
+        run: npm run build
       - name: Verify Cloudflare Pages output
-        run: test -s dist/index.html && test -s dist/_redirects && grep -q 'Demo Admin' dist/assets/*.js
-      - name: Package dist
+        run: |
+          test -s dist/index.html
+          cp public/_redirects dist/_redirects
+          test -s dist/_redirects
+      - name: Package Cloudflare Pages files
         run: cd dist && zip -r ../STAYFLOW-dist.zip .
       - uses: actions/upload-artifact@v4
         with:

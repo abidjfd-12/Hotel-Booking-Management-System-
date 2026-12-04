@@ -69,7 +69,7 @@ test('admin creates a real walk-in stay from the front desk screen', async ({ pa
   await expect(page.getByLabel('Guest').locator('option[value="guest-1"]')).toBeAttached();
   await page.locator('select').filter({ has: page.locator('option[value="guest-1"]') }).selectOption('guest-1');
   await expect(page.getByLabel('Room').locator('option[value="room-38"]')).toBeAttached();
-  await page.locator('select').filter({ has: page.locator('option[value="room-38"]') }).selectOption('room-38');
+  await page.getByLabel('Room').selectOption('room-38');
   await page.getByLabel('Check-in').fill('2027-07-01');
   await page.getByLabel('Check-out').fill('2027-07-02');
   await page.getByLabel('Adults').fill('1');
