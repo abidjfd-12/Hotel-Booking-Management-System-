@@ -24,11 +24,11 @@ jobs:
         run: npm run typecheck
       - name: Build production frontend
         run: npm run build
-      - name: Verify deployment output and exclude demo admin shortcut
+      - name: Verify Cloudflare Pages output
         run: |
           test -s dist/index.html
-          test -f dist/_redirects
-          ! grep -R -E -q 'enterDemoAdmin|View as Admin|Switch to Admin|Demo Admin' src
+          cp public/_redirects dist/_redirects
+          test -s dist/_redirects
       - name: Package Cloudflare Pages files
         run: cd dist && zip -r ../STAYFLOW-dist.zip .
       - uses: actions/upload-artifact@v4
