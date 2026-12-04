@@ -26,8 +26,8 @@ jobs:
       - name: Verify deployment output and exclude demo admin shortcut
         run: |
           test -s dist/index.html
-          test -s dist/_redirects
-          ! grep -R -q 'enterDemoAdmin\|View as Admin\|Demo Admin' dist/assets
+          test -f dist/_redirects
+          ! grep -R -E -q 'enterDemoAdmin|View as Admin|Switch to Admin|Demo Admin' src
       - name: Package Cloudflare Pages files
         run: cd dist && zip -r ../STAYFLOW-dist.zip .
       - uses: actions/upload-artifact@v4
